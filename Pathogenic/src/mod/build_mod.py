@@ -213,7 +213,6 @@ var _update_overlay: CanvasLayer = null
 var _pending_remote: Dictionary = {{}}
 var _status_label: Label = null
 var _update_btn: Button = null
-var _is_outdated_blocked := false
 
 
 func _init() -> void:
@@ -270,13 +269,6 @@ func _setup_vietnamese_fonts() -> void:
 
 
 func _apply_font_for_locale() -> void:
-	if _is_outdated_blocked and TranslationServer.get_locale().begins_with("vi"):
-		TranslationServer.set_locale("en")
-		var signal_bus := get_node_or_null("/root/SignalBus")
-		if signal_bus != null and signal_bus.has_signal("language_changed"):
-			signal_bus.call_deferred("emit_signal", "language_changed")
-		_show_mandatory_update_overlay(str(_pending_remote.get("latest_version", "")), str(_pending_remote.get("changelog", "")))
-		return
 	if _teko_font == null or _exo2_font == null or _orig_teko_data.is_empty() or _vi_teko_data.is_empty():
 		return
 	var is_vi := TranslationServer.get_locale().begins_with("vi")
@@ -324,11 +316,6 @@ static func _compare_semver(a: String, b: String) -> int:
 	return 0
 
 
-func _unhandled_input(_event: InputEvent) -> void:
-	if _update_overlay != null:
-		get_viewport().set_input_as_handled()
-
-
 func _check_remote_version() -> void:
 	_update_http = HTTPRequest.new()
 	_update_http.timeout = 6.0
@@ -349,43 +336,36 @@ func _on_version_check_completed(result: int, response_code: int, _headers: Pack
 	if not (parsed is Dictionary):
 		return
 	var latest := str(parsed.get("latest_version", ""))
-	var min_req := str(parsed.get("min_required_version", latest))
-	var force_upd := bool(parsed.get("force_update", true))
 	if latest.is_empty():
 		return
 
-	var is_outdated := _compare_semver(MOD_VERSION, latest) < 0
-	var is_mandatory := force_upd or (_compare_semver(MOD_VERSION, min_req) < 0)
-	if is_outdated and is_mandatory:
-		ModLoaderLog.warning("Outdated Vietnamese mod (%s < %s). Enforcing mandatory update." % [MOD_VERSION, latest], LOG_NAME)
+	if _compare_semver(MOD_VERSION, latest) < 0:
+		ModLoaderLog.info("New Vietnamese mod version available (%s -> %s)." % [MOD_VERSION, latest], LOG_NAME)
 		_pending_remote = parsed
-		_disable_outdated_vietnamese()
-		_show_mandatory_update_overlay(latest, str(parsed.get("changelog", "")))
+		_show_update_notice_overlay(latest, str(parsed.get("changelog", "")))
 
 
-func _disable_outdated_vietnamese() -> void:
-	_is_outdated_blocked = true
-	if get_tree() != null and get_tree().root != null:
-		get_tree().root.set_meta("vi_mod_outdated", true)
-	if _tr_main != null:
-		TranslationServer.remove_translation(_tr_main)
-	if _tr_menus != null:
-		TranslationServer.remove_translation(_tr_menus)
-	if TranslationServer.get_locale().begins_with("vi"):
-		TranslationServer.set_locale("en")
-		var signal_bus := get_node_or_null("/root/SignalBus")
-		if signal_bus != null and signal_bus.has_signal("language_changed"):
-			signal_bus.language_changed.emit()
+func _unhandled_input(event: InputEvent) -> void:
+	if _update_overlay != null:
+		if event.is_action_pressed("ui_cancel"):
+			_dismiss_update_overlay()
+		get_viewport().set_input_as_handled()
 
 
-func _show_mandatory_update_overlay(latest_ver: String, changelog: String) -> void:
+func _dismiss_update_overlay() -> void:
+	if _update_overlay != null:
+		_update_overlay.queue_free()
+		_update_overlay = null
+
+
+func _show_update_notice_overlay(latest_ver: String, changelog: String) -> void:
 	if _update_overlay != null:
 		return
 	_update_overlay = CanvasLayer.new()
 	_update_overlay.layer = 128
 
 	var bg := ColorRect.new()
-	bg.color = Color(0.02, 0.04, 0.08, 0.94)
+	bg.color = Color(0.02, 0.04, 0.08, 0.85)
 	bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_update_overlay.add_child(bg)
@@ -399,7 +379,7 @@ func _show_mandatory_update_overlay(latest_ver: String, changelog: String) -> vo
 	panel.custom_minimum_size = Vector2(680, 0)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.07, 0.10, 0.15, 1.0)
-	style.border_color = Color(0.95, 0.45, 0.12, 1.0)
+	style.border_color = Color(0.13, 0.77, 0.37, 1.0)
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(14)
 	style.set_content_margin_all(28)
@@ -411,16 +391,16 @@ func _show_mandatory_update_overlay(latest_ver: String, changelog: String) -> vo
 	panel.add_child(vbox)
 
 	var title := Label.new()
-	title.text = "BẮT BUỘC CẬP NHẬT BẢN VIỆT HÓA MỚI"
+	title.text = "CÓ BẢN VIỆT HÓA MỚI (v%s)" % latest_ver
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if _exo2_font != null:
 		title.add_theme_font_override("font", _exo2_font)
 	title.add_theme_font_size_override("font_size", 26)
-	title.add_theme_color_override("font_color", Color(0.98, 0.65, 0.25))
+	title.add_theme_color_override("font_color", Color(0.29, 0.87, 0.50))
 	vbox.add_child(title)
 
 	var desc := Label.new()
-	desc.text = "Bản Việt Hóa hiện tại: v%s   →   Bản mới bắt buộc: v%s\\n\\nPhiên bản dịch cũ đã bị khóa để đảm bảo sửa lỗi và đồng bộ bản dịch mới nhất. Nhấn nút bên dưới để tự động tải, cài đặt và khởi động lại game ngay lập tức." % [MOD_VERSION, latest_ver]
+	desc.text = "Phiên bản hiện tại: v%s   →   Phiên bản mới nhất: v%s\\n\\nBạn có thể nhấn nút bên dưới để tự động cập nhật bản mới nhất, hoặc nhấn \"Để sau\" để tiếp tục chơi bình thường ở bản hiện tại." % [MOD_VERSION, latest_ver]
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if _exo2_font != null:
 		desc.add_theme_font_override("font", _exo2_font)
@@ -457,7 +437,7 @@ func _show_mandatory_update_overlay(latest_ver: String, changelog: String) -> vo
 	var rel_url := _get_fallback_download_url()
 
 	_update_btn = Button.new()
-	_update_btn.custom_minimum_size = Vector2(340, 48)
+	_update_btn.custom_minimum_size = Vector2(330, 48)
 	if _exo2_font != null:
 		_update_btn.add_theme_font_override("font", _exo2_font)
 	_update_btn.add_theme_font_size_override("font_size", 18)
@@ -467,24 +447,24 @@ func _show_mandatory_update_overlay(latest_ver: String, changelog: String) -> vo
 	btn_style.set_content_margin_all(10)
 	_update_btn.add_theme_stylebox_override("normal", btn_style)
 	if not mod_url.is_empty():
-		_update_btn.text = "Cập nhật ngay lên v%s & Khởi động lại" % latest_ver
+		_update_btn.text = "Cập nhật lên v%s & Khởi động lại" % latest_ver
 		_update_btn.pressed.connect(_start_auto_download.bind(mod_url, str(_pending_remote.get("mod_zip_sha256", ""))))
 	elif not rel_url.is_empty():
 		_update_btn.text = "Tải bản mới v%s" % latest_ver
 		_update_btn.pressed.connect(func(): OS.shell_open(rel_url))
 	else:
-		_update_btn.text = "Thoát game để cập nhật"
-		_update_btn.pressed.connect(func(): get_tree().quit())
+		_update_btn.text = "Đã hiểu"
+		_update_btn.pressed.connect(_dismiss_update_overlay)
 	hbox.add_child(_update_btn)
 
-	var quit_btn := Button.new()
-	quit_btn.text = "Thoát game"
-	quit_btn.custom_minimum_size = Vector2(150, 48)
+	var later_btn := Button.new()
+	later_btn.text = "Để sau (Chơi tiếp v%s)" % MOD_VERSION
+	later_btn.custom_minimum_size = Vector2(220, 48)
 	if _exo2_font != null:
-		quit_btn.add_theme_font_override("font", _exo2_font)
-	quit_btn.add_theme_font_size_override("font_size", 16)
-	quit_btn.pressed.connect(func(): get_tree().quit())
-	hbox.add_child(quit_btn)
+		later_btn.add_theme_font_override("font", _exo2_font)
+	later_btn.add_theme_font_size_override("font_size", 16)
+	later_btn.pressed.connect(_dismiss_update_overlay)
+	hbox.add_child(later_btn)
 
 	get_tree().root.add_child(_update_overlay)
 
@@ -627,8 +607,7 @@ func _ready() -> void:
 		languages.append("vi")
 	var lang_btn := get_node_or_null("%LanguageButton") as OptionButton
 	if lang_btn != null and lang_btn.item_count < languages.size():
-		var outdated := get_tree() != null and get_tree().root != null and bool(get_tree().root.get_meta("vi_mod_outdated", false))
-		lang_btn.add_item("Ngôn ngữ: Tiếng Việt (Cần cập nhật)" if outdated else "Ngôn ngữ: Tiếng Việt")
+		lang_btn.add_item("Ngôn ngữ: Tiếng Việt")
 	super._ready()
 	_localize_fps_items()
 	var signal_bus := get_node_or_null("/root/SignalBus")

@@ -16,9 +16,9 @@ TranslateGame/
 
 ### 1. Pathogenic (`Pathogenic/`)
 - **Tải bản phát hành mới nhất (GitHub Releases)**: https://github.com/DuyDev1205/TranslateGame/releases/latest
-- **Phiên bản Việt hóa**: `v1.2.0` (1.865 chuỗi dịch theo ngữ cảnh, giữ nguyên thuật ngữ quen thuộc như Multiplayer/Codex/Seed/Artbook/Plasmid, sửa chuẩn font tiêu đề tiếng Việt và **bắt buộc cập nhật 1 chạm tự tải & khởi động lại ngay trong game** trên cả Windows & macOS).
-- **Windows**: `Pathogenic/release/Pathogenic_VietHoa_Windows_v1.2.0.zip` (hoặc gửi lẻ `Pathogenic/release/Pathogenic_VietHoa_Installer.exe`).
-- **macOS (M1–M4 & Intel)**: `Pathogenic/release/Pathogenic_VietHoa_macOS_v1.2.0.zip` — giải nén ra là có ngay **`Pathogenic VietHoa Installer.app`** giao diện tối đồng bộ 100% với bản Windows. (Nếu muốn đóng thêm file `.dmg` chuẩn Apple trên máy Mac, chạy `zsh Pathogenic/src/macos/make_dmg_on_mac.sh`).
+- **Phiên bản Việt hóa**: `v1.2.1` (1.865 chuỗi dịch theo ngữ cảnh, giữ nguyên thuật ngữ quen thuộc như Multiplayer/Codex/Seed/Artbook/Plasmid, sửa chuẩn font tiêu đề tiếng Việt; bộ cài luôn ép cài bản mới nhất từ GitHub khi bấm cài, còn nếu tắt vẫn chơi bản cũ bình thường).
+- **Windows**: `Pathogenic/release/Pathogenic_VietHoa_Windows_v1.2.1.zip` (hoặc gửi lẻ `Pathogenic/release/Pathogenic_VietHoa_Installer.exe`).
+- **macOS (M1–M4 & Intel)**: `Pathogenic/release/Pathogenic_VietHoa_macOS_v1.2.1.zip` — giải nén ra là có ngay **`Pathogenic VietHoa Installer.app`** giao diện tối đồng bộ 100% với bản Windows. (Nếu muốn đóng thêm file `.dmg` chuẩn Apple trên máy Mac, chạy `zsh Pathogenic/src/macos/make_dmg_on_mac.sh`).
 - **Build lại cả mod + Windows + macOS (1 lệnh trên Windows)**:
   ```powershell
   powershell -ExecutionPolicy Bypass -File Pathogenic\src\build_all.ps1

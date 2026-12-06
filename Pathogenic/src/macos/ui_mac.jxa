@@ -251,10 +251,10 @@ function buildState(dir, extra) {
 	};
 	if (gForceRemote && gRemoteUpdate && !alreadyLatestRemote && (!extra || typeof extra.toast === 'undefined')) {
 		var note = gRemoteUpdate.changelog ? (' ' + gRemoteUpdate.changelog) : '';
-		st.toast = '⚠ Đã có bản Việt Hóa mới v' + gRemoteUpdate.latest_version + ' (bộ cài này là bản cũ v' + gBundledVersion + ') — Bắt buộc cập nhật trước khi chơi!' + note;
+		st.toast = '⚠ Đã có bản Việt Hóa mới v' + gRemoteUpdate.latest_version + ' — Bộ cài chỉ cho phép cài bản mới nhất (hoặc đóng/nhấn Mở game để chơi tiếp bản cũ).' + note;
 		st.toastKind = 'warn';
 	} else if (needsLocal && (!extra || typeof extra.toast === 'undefined')) {
-		st.toast = '⚠ Máy bạn đang dùng bản Việt Hóa cũ (v' + installedVer + '). Bắt buộc cập nhật lên v' + gBundledVersion + ' trước khi mở game!';
+		st.toast = '⚠ Máy bạn đang dùng bản cũ (v' + installedVer + '). Nhấn cập nhật để lên v' + gBundledVersion + ', hoặc đóng/Mở game nếu muốn chơi tiếp bản cũ.';
 		st.toastKind = 'warn';
 	}
 	if (extra) {

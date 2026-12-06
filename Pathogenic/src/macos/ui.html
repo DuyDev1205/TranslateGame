@@ -577,8 +577,7 @@
     const needsLocalUpdate = !!state.needsLocalUpdate;
     const targetVer = forceRemote ? remoteVer : bundledVer;
 
-    const blockedUntilUpdate = (forceRemote && !alreadyLatestRemote) || needsLocalUpdate;
-    btnLaunch.disabled = !valid || blockedUntilUpdate;
+    btnLaunch.disabled = !valid;
     btnOpenMods.disabled = !valid;
     btnUninstall.disabled = !installed;
 
@@ -593,11 +592,11 @@
       } else {
         statusPill.className = 'status-pill outdated';
         statusText.textContent = installed
-          ? ('Bản cũ v' + installedVer + ' → Bắt buộc lên v' + targetVer)
-          : ('Bắt buộc cài bản mới v' + targetVer);
+          ? ('Bản cũ v' + installedVer + ' → Có bản mới v' + targetVer)
+          : ('Cài bản mới nhất v' + targetVer);
         btnInstall.disabled = canAutoDownload ? !valid : false;
         btnInstall.textContent = canAutoDownload
-          ? ('BẮT BUỘC TẢI & CÀI BẢN MỚI (v' + targetVer + ')')
+          ? ('CÀI BẢN MỚI NHẤT (v' + targetVer + ')')
           : ('TẢI BỘ CÀI MỚI NHẤT (v' + targetVer + ')');
       }
     } else if (!txtPath.value.trim()) {
@@ -612,9 +611,9 @@
       btnInstall.textContent = 'CÀI ĐẶT VIỆT HÓA (v' + targetVer + ')';
     } else if (installed && needsLocalUpdate) {
       statusPill.className = 'status-pill outdated';
-      statusText.textContent = 'Bản cũ v' + installedVer + ' → Bắt buộc lên v' + targetVer;
+      statusText.textContent = 'Bản cũ v' + installedVer + ' → Có bản mới v' + targetVer;
       btnInstall.disabled = false;
-      btnInstall.textContent = 'BẮT BUỘC CẬP NHẬT LÊN v' + targetVer;
+      btnInstall.textContent = 'CẬP NHẬT LÊN BẢN MỚI NHẤT (v' + targetVer + ')';
     } else if (installed) {
       statusPill.className = 'status-pill';
       statusText.textContent = 'Đã cài Việt Hóa (v' + installedVer + ')';

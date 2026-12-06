@@ -23,8 +23,8 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("Bo cai dat Viet hoa Tieng Viet cho game Pathogenic")]
 [assembly: AssemblyProduct("Pathogenic Viet Hoa")]
 [assembly: AssemblyCopyright("Copyright © Trần Thanh Duy")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.2.1.0")]
+[assembly: AssemblyFileVersion("1.2.1.0")]
 
 namespace PathogenicVietHoaInstaller
 {
@@ -1067,11 +1067,11 @@ namespace PathogenicVietHoaInstaller
 
             _btnUninstall.IsEnabled = installed && !_checkingRemote;
             _btnOpenMods.IsEnabled = valid;
+            _btnLaunch.IsEnabled = valid;
 
             if (_checkingRemote)
             {
                 _btnInstall.IsEnabled = false;
-                _btnLaunch.IsEnabled = false;
                 _btnInstall.Content = "ĐANG KIỂM TRA PHIÊN BẢN MỚI...";
                 SetStatusPill("Đang kiểm tra cập nhật...", "#38BDF8", "#0E2433", "#075985", "#7DD3FC");
                 return;
@@ -1081,7 +1081,6 @@ namespace PathogenicVietHoaInstaller
             {
                 bool alreadyLatest = installed && VersionHelper.Compare(installedVer, targetVer) >= 0;
                 bool canAutoDownload = !string.IsNullOrWhiteSpace(_remoteUpdate.ModZipUrl);
-                _btnLaunch.IsEnabled = valid && alreadyLatest;
 
                 if (alreadyLatest)
                 {
@@ -1096,7 +1095,7 @@ namespace PathogenicVietHoaInstaller
                     if (canAutoDownload)
                     {
                         _btnInstall.IsEnabled = valid;
-                        _btnInstall.Content = "BẮT BUỘC TẢI & CÀI BẢN MỚI (v" + targetVer + ")";
+                        _btnInstall.Content = "CÀI BẢN MỚI NHẤT (v" + targetVer + ")";
                     }
                     else
                     {
@@ -1104,17 +1103,16 @@ namespace PathogenicVietHoaInstaller
                         _btnInstall.Content = "TẢI BỘ CÀI MỚI NHẤT (v" + targetVer + ")";
                     }
                     string pillText = installed
-                        ? ("Bản cũ v" + installedVer + " → Bắt buộc lên v" + targetVer)
-                        : ("Bắt buộc cài bản mới v" + targetVer);
+                        ? ("Bản cũ v" + installedVer + " → Có bản mới v" + targetVer)
+                        : ("Cài bản mới nhất v" + targetVer);
                     SetStatusPill(pillText, "#FB923C", "#2E1A0B", "#C2410C", "#FDBA74");
                     string note = string.IsNullOrWhiteSpace(_remoteUpdate.Changelog) ? "" : (" " + _remoteUpdate.Changelog);
-                    ShowToast("⚠ Đã có bản Việt Hóa mới v" + targetVer + " (bộ cài này là bản cũ v" + _config.Version + ") — Bắt buộc cập nhật trước khi chơi!" + note, ToastKind.Warn);
+                    ShowToast("⚠ Đã có bản Việt Hóa mới v" + targetVer + " — Bộ cài chỉ cho phép cài bản mới nhất (hoặc đóng/nhấn Mở game để chơi tiếp bản cũ)." + note, ToastKind.Warn);
                 }
                 return;
             }
 
             bool needsLocalUpdate = installed && VersionHelper.Compare(installedVer, targetVer) < 0;
-            _btnLaunch.IsEnabled = valid && !needsLocalUpdate;
             _btnInstall.IsEnabled = valid;
 
             if (string.IsNullOrWhiteSpace(_txtPath.Text))
@@ -1129,9 +1127,9 @@ namespace PathogenicVietHoaInstaller
             }
             else if (needsLocalUpdate)
             {
-                SetStatusPill("Bản cũ v" + installedVer + " → Bắt buộc lên v" + targetVer, "#FB923C", "#2E1A0B", "#C2410C", "#FDBA74");
-                _btnInstall.Content = "BẮT BUỘC CẬP NHẬT LÊN v" + targetVer;
-                ShowToast("⚠ Máy bạn đang dùng bản Việt Hóa cũ (v" + installedVer + "). Bắt buộc cập nhật lên v" + targetVer + " trước khi mở game!", ToastKind.Warn);
+                SetStatusPill("Bản cũ v" + installedVer + " → Có bản mới v" + targetVer, "#FB923C", "#2E1A0B", "#C2410C", "#FDBA74");
+                _btnInstall.Content = "CẬP NHẬT LÊN BẢN MỚI NHẤT (v" + targetVer + ")";
+                ShowToast("⚠ Máy bạn đang dùng bản cũ (v" + installedVer + "). Nhấn cập nhật để lên v" + targetVer + ", hoặc đóng/Mở game nếu muốn chơi tiếp bản cũ.", ToastKind.Warn);
             }
             else if (installed)
             {
