@@ -400,7 +400,7 @@ func _show_update_notice_overlay(latest_ver: String, changelog: String) -> void:
 	vbox.add_child(title)
 
 	var desc := Label.new()
-	desc.text = "Phiên bản hiện tại: v%s   →   Phiên bản mới nhất: v%s\\n\\nBạn có thể nhấn nút bên dưới để tự động cập nhật bản mới nhất, hoặc nhấn \"Để sau\" để tiếp tục chơi bình thường ở bản hiện tại." % [MOD_VERSION, latest_ver]
+	desc.text = "Phiên bản hiện tại: v%s   →   Phiên bản mới nhất: v%s\\n\\nBạn có thể nhấn nút bên dưới để tự động cập nhật bản mới nhất, hoặc nhấn 'Để sau' để tiếp tục chơi bình thường ở bản hiện tại." % [MOD_VERSION, latest_ver]
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if _exo2_font != null:
 		desc.add_theme_font_override("font", _exo2_font)
