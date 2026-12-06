@@ -1,8 +1,8 @@
 {
-	"version": "1.2.2",
-	"min_required_version": "1.2.2",
+	"version": "1.2.3",
+	"min_required_version": "1.2.3",
 	"force_update": true,
-	"changelog": "Sửa lỗi bị cắt cạnh dưới/trên ở tên mầm bệnh và các tiêu đề dùng FontVariation Teko (khử spacing âm -4/-14 trên toàn bộ giao diện) và rút gọn dòng mô tả Vi khuẩn vừa khít 1 dòng.",
+	"changelog": "Sửa chữ tên cơ quan (DA, TIM, GAN, NÃO, PHỔI, DẠ DÀY...) và tiêu đề bị kéo giãn rời rạc (giảm spacing_glyph 50px -> 6px và tăng độ nét chữ mảnh wght 100 -> 350).",
 	"version_check_url": "https://raw.githubusercontent.com/DuyDev1205/TranslateGame/main/Pathogenic/version.json",
 	"mod_zip_url": "https://raw.githubusercontent.com/DuyDev1205/TranslateGame/main/Pathogenic/release/bryan-vietnamese.zip",
 	"windows_download_url": "https://github.com/DuyDev1205/TranslateGame/releases/download/pathogenic-v{version}/Pathogenic_VietHoa_Windows_v{version}.zip",

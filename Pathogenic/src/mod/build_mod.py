@@ -192,6 +192,7 @@ const LOG_NAME := "{MOD_ID}:Main"
 const MOD_VERSION := "{version}"
 const VERSION_CHECK_URL := "{version_check_url}"
 const STEAM_APP_ID := "3808690"
+const OPENTYPE_WGHT := 2003265652
 
 var mod_dir_path := ""
 var extensions_dir_path := ""
@@ -327,25 +328,44 @@ func _uses_teko_font(f: Font) -> bool:
 
 
 func _patch_font_variation_for_vi(fv: FontVariation, is_vi: bool) -> void:
-	if fv == null or not _uses_teko_font(fv):
+	if fv == null:
+		return
+	var is_teko := _uses_teko_font(fv)
+	var has_wide_tracking := fv.spacing_glyph >= 16
+	if not is_teko and not has_wide_tracking and not fv.has_meta("vi_fv_patched"):
 		return
 	if is_vi:
 		var changed := false
-		if not fv.has_meta("vi_orig_spacing_top"):
+		if not fv.has_meta("vi_fv_patched"):
+			fv.set_meta("vi_fv_patched", true)
 			fv.set_meta("vi_orig_spacing_top", fv.spacing_top)
 			fv.set_meta("vi_orig_spacing_bottom", fv.spacing_bottom)
+			fv.set_meta("vi_orig_spacing_glyph", fv.spacing_glyph)
+			fv.set_meta("vi_orig_ot", fv.variation_opentype.duplicate())
 			_patched_fvs.append(weakref(fv))
-		if fv.spacing_top < 0:
-			fv.spacing_top = 0
+		if is_teko:
+			if fv.spacing_top < 0:
+				fv.spacing_top = 0
+				changed = true
+			if fv.spacing_bottom < 0:
+				fv.spacing_bottom = 0
+				changed = true
+		if fv.spacing_glyph >= 16:
+			fv.spacing_glyph = 6
 			changed = true
-		if fv.spacing_bottom < 0:
-			fv.spacing_bottom = 0
-			changed = true
+			var ot := fv.variation_opentype.duplicate()
+			if ot.has(OPENTYPE_WGHT) and int(ot[OPENTYPE_WGHT]) < 300:
+				ot[OPENTYPE_WGHT] = 350
+				fv.variation_opentype = ot
 		if changed:
 			fv.emit_changed()
-	elif fv.has_meta("vi_orig_spacing_top"):
+	elif fv.has_meta("vi_fv_patched"):
 		fv.spacing_top = int(fv.get_meta("vi_orig_spacing_top"))
 		fv.spacing_bottom = int(fv.get_meta("vi_orig_spacing_bottom"))
+		fv.spacing_glyph = int(fv.get_meta("vi_orig_spacing_glyph"))
+		var orig_ot = fv.get_meta("vi_orig_ot")
+		if orig_ot is Dictionary:
+			fv.variation_opentype = orig_ot.duplicate()
 		fv.emit_changed()
 
 
@@ -367,16 +387,18 @@ func _inspect_control_fonts(ctrl: Control, is_vi: bool) -> void:
 	for font_key in [&"font", &"normal_font", &"bold_font", &"italics_font", &"bold_italics_font"]:
 		if ctrl.has_theme_font_override(font_key):
 			var f := ctrl.get_theme_font(font_key)
+			if f is FontVariation:
+				_patch_font_variation_for_vi(f as FontVariation, is_vi)
 			if _uses_teko_font(f):
 				uses_teko = true
-				if f is FontVariation:
-					_patch_font_variation_for_vi(f as FontVariation, is_vi)
 	if ctrl is Label:
 		var lbl := ctrl as Label
-		if lbl.label_settings != null and _uses_teko_font(lbl.label_settings.font):
-			uses_teko = true
-			if lbl.label_settings.font is FontVariation:
-				_patch_font_variation_for_vi(lbl.label_settings.font as FontVariation, is_vi)
+		if lbl.label_settings != null and lbl.label_settings.font != null:
+			var lf := lbl.label_settings.font
+			if lf is FontVariation:
+				_patch_font_variation_for_vi(lf as FontVariation, is_vi)
+			if _uses_teko_font(lf):
+				uses_teko = true
 	if uses_teko and is_vi:
 		if ctrl.name == &"InfoName" or (ctrl is RichTextLabel and not (ctrl as RichTextLabel).scroll_active):
 			if not ctrl.has_meta("vi_orig_clip"):

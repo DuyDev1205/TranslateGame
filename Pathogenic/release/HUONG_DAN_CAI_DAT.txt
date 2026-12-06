@@ -1,6 +1,6 @@
 ================================================================
       PATHOGENIC — HƯỚNG DẪN CÀI ĐẶT VIỆT HÓA (Windows & macOS)
-                 Phiên bản v1.2.2 — © Trần Thanh Duy
+                 Phiên bản v1.2.3 — © Trần Thanh Duy
 ================================================================
 
 Bản Việt hóa đầy đủ theo ngữ cảnh (1.865 chuỗi văn bản, tự động
@@ -36,7 +36,7 @@ sửa font tiêu đề Tiếng Việt, giữ nguyên tên khoa học/thuật ng�
 ================================================================
 
 [Cách 1 — Mở trực tiếp ứng dụng cài đặt (Khuyên dùng)]
-1. Giải nén Pathogenic_VietHoa_macOS_v1.2.2.zip và đóng game Pathogenic.
+1. Giải nén Pathogenic_VietHoa_macOS_v1.2.3.zip và đóng game Pathogenic.
 2. Mở "Pathogenic VietHoa Installer.app" -> màn hình cài đặt giao diện tối
    sẽ hiện ra ngay lập tức!
    * Lưu ý Gatekeeper của macOS (nếu mở lần đầu báo không xác minh được):
@@ -59,7 +59,7 @@ sửa font tiêu đề Tiếng Việt, giữ nguyên tên khoa học/thuật ng�
 ================================================================
  CẬP NHẬT BẢN DỊCH MỚI & GỠ CÀI ĐẶT
 ================================================================
-- Cập nhật từ bản cũ (ví dụ v1.0.0/v1.1.x -> v1.2.2):
+- Cập nhật từ bản cũ (ví dụ v1.0.0/v1.1.x -> v1.2.3):
   + Không muốn cập nhật ngay: bạn vẫn mở và chơi game bình thường ở bản
     dịch cũ (nếu hiện thông báo trong game chỉ cần nhấn "Để sau" hoặc ESC).
   + Muốn cài/cập nhật: khi mở bộ cài (hoặc nhấn cập nhật trong game), công
