@@ -1,0 +1,11 @@
+{
+	"version": "1.1.2",
+	"min_required_version": "1.1.2",
+	"force_update": true,
+	"changelog": "Sửa triệt để lỗi ô trắng chữ trên màn hình chính, giữ nguyên nút Multiplayer cùng Codex/Seed/Artbook/Menu/Credits, và kích hoạt kiểm tra bắt buộc cập nhật từ xa qua GitHub.",
+	"version_check_url": "https://raw.githubusercontent.com/DuyDev1205/TranslateGame/main/Pathogenic/version.json",
+	"mod_zip_url": "https://raw.githubusercontent.com/DuyDev1205/TranslateGame/main/Pathogenic/release/bryan-vietnamese.zip",
+	"windows_download_url": "https://github.com/DuyDev1205/TranslateGame/releases/download/pathogenic-v{version}/Pathogenic_VietHoa_Windows_v{version}.zip",
+	"macos_download_url": "https://github.com/DuyDev1205/TranslateGame/releases/download/pathogenic-v{version}/Pathogenic_VietHoa_macOS_v{version}.zip",
+	"release_page_url": "https://github.com/DuyDev1205/TranslateGame/releases/latest"
+}

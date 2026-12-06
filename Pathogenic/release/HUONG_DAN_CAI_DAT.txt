@@ -1,0 +1,72 @@
+================================================================
+      PATHOGENIC — HƯỚNG DẪN CÀI ĐẶT VIỆT HÓA (Windows & macOS)
+                 Phiên bản v1.1.2 — © Trần Thanh Duy
+================================================================
+
+Bản Việt hóa đầy đủ theo ngữ cảnh (1.865 chuỗi văn bản, tự động
+sửa font tiêu đề Tiếng Việt, giữ nguyên tên khoa học/thuật ngữ):
+- KHÔNG chỉnh sửa file gốc game (pathogenic.pck / Pathogenic.app)
+- KHÔNG mất thành tựu Steam (Achievements)
+- Giữ nguyên sau khi Steam cập nhật game hoặc kiểm tra file
+- Hỗ trợ tự kiểm tra và bắt buộc cập nhật khi có phiên bản dịch mới
+
+================================================================
+ PHẦN 1: DÀNH CHO WINDOWS (Windows 10 / 11)
+================================================================
+
+[Cách 1 — Cài tự động bằng Tool giao diện (Khuyên dùng)]
+1. Đóng game Pathogenic (nếu đang mở).
+2. Chạy file: Pathogenic_VietHoa_Installer.exe
+   (Nếu Windows SmartScreen hiện cảnh báo xanh: nhấn "More info" -> "Run anyway").
+3. Tool tự tìm đường dẫn game trên Steam. Nếu chưa nhận, nhấn
+   "Chọn thư mục..." (hoặc kéo-thả thư mục game vào cửa sổ tool).
+4. Nhấn "CÀI ĐẶT VIỆT HÓA".
+5. Mở game -> Settings -> Game -> Language -> chọn "Ngôn ngữ: Tiếng Việt".
+
+[Cách 2 — Cài thủ công trên Windows]
+1. Mở thư mục cài đặt game Pathogenic (ví dụ: D:\Steam\steamapps\common\Pathogenic\).
+   (Mẹo: Trên Steam chuột phải Pathogenic -> Manage -> Browse local files).
+2. Tạo thư mục "mods" bên trong thư mục game (nếu chưa có).
+3. Chép nguyên file "bryan-vietnamese.zip" (KHÔNG giải nén) vào:
+   <Thư mục game>\mods\bryan-vietnamese.zip
+4. Mở game -> Settings -> Game -> Language -> chọn "Ngôn ngữ: Tiếng Việt".
+
+================================================================
+ PHẦN 2: DÀNH CHO macOS (Apple Silicon M1–M4 & Intel)
+================================================================
+
+[Cách 1 — Mở trực tiếp ứng dụng cài đặt (Khuyên dùng)]
+1. Giải nén Pathogenic_VietHoa_macOS_v1.1.2.zip và đóng game Pathogenic.
+2. Mở "Pathogenic VietHoa Installer.app" -> màn hình cài đặt giao diện tối
+   sẽ hiện ra ngay lập tức!
+   * Lưu ý Gatekeeper của macOS (nếu mở lần đầu báo không xác minh được):
+     - macOS Ventura / Sonoma: Chuột phải vào App -> chọn "Open" -> nhấn "Open".
+     - macOS Sequoia (15+): Mở App lần 1 (nhấn Done), sau đó vào
+       System Settings -> Privacy & Security -> kéo xuống nhấn "Open Anyway".
+3. Ứng dụng tự động tìm thư mục Pathogenic trên Steam
+   (mặc định: ~/Library/Application Support/Steam/steamapps/common/Pathogenic).
+   Nếu cài ở ổ rời, nhấn "Chọn thư mục..." và chọn thư mục chứa Pathogenic.app.
+4. Nhấn "CÀI ĐẶT VIỆT HÓA" -> nhấn "Mở game" -> vào Settings -> Game -> Language
+   -> chọn "Ngôn ngữ: Tiếng Việt".
+
+[Cách 2 — Cài thủ công trên macOS]
+1. Mở Steam -> chuột phải vào Pathogenic -> Manage -> Browse local files.
+2. Tạo thư mục tên "mods" nằm NGANG HÀNG với Pathogenic.app (KHÔNG bỏ vào bên trong .app!).
+3. Chép nguyên file "bryan-vietnamese.zip" (KHÔNG giải nén) vào:
+   .../Pathogenic/mods/bryan-vietnamese.zip
+4. Mở game -> Settings -> Game -> Language -> chọn "Ngôn ngữ: Tiếng Việt".
+
+================================================================
+ CẬP NHẬT BẢN DỊCH MỚI & GỠ CÀI ĐẶT
+================================================================
+- Cập nhật từ bản cũ (ví dụ v1.0.0/v1.1.0 -> v1.1.2):
+  + Đóng game Pathogenic, mở bộ cài mới -> bộ cài sẽ tự nhận diện bản dịch
+    cũ và yêu cầu nhấn "BẮT BUỘC CẬP NHẬT LÊN v1.1.2" để ghi đè bản mới nhất.
+  + Khi tác giả phát hành bản dịch mới trên máy chủ (version.json), cả bộ
+    cài lẫn game sẽ tự kiểm tra và yêu cầu cập nhật bản mới (tạm tắt bản
+    dịch cũ cho đến khi nâng cấp xong).
+- Tắt tạm thời trong game: Vào mục Mods ở màn hình chính và bỏ chọn "vietnamese".
+- Gỡ hoàn toàn: Mở lại bộ cài và nhấn "Gỡ Việt Hóa", hoặc xóa file
+  <Thư mục game>/mods/bryan-vietnamese.zip.
+- Báo lỗi quyền ghi trên Windows (khi cài trong C:\Program Files...):
+  + Chuột phải vào Pathogenic_VietHoa_Installer.exe -> chọn "Run as administrator".

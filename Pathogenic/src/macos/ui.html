@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pathogenic — Bộ Cài Việt Hóa (v1.0.0)</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #0B0F17;
+    color: #F1F5F9;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  .app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    background: #0B0F17;
+  }
+
+  /* Top bar cleanly sits beneath macOS native dark titlebar */
+  .titlebar {
+    height: 36px;
+    background: #0F1521;
+    display: flex;
+    align-items: center;
+    padding: 0 22px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    flex-shrink: 0;
+  }
+  .titlebar-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22C55E;
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.9);
+    margin-right: 9px;
+  }
+  .titlebar-title {
+    color: #CBD5E1;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+  }
+  .version-badge {
+    margin-left: 10px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: #122B22;
+    border: 1px solid #166534;
+    color: #4ADE80;
+    font-size: 10.5px;
+    font-weight: 600;
+  }
+
+  /* Hero Banner */
+  .hero {
+    position: relative;
+    padding: 20px 24px;
+    background: linear-gradient(125deg, #0E1626 0%, #0D2120 52%, #1A122B 100%);
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-shrink: 0;
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: linear-gradient(90deg, #22C55E 0%, #14B8A6 50%, #C084FC 100%);
+  }
+  .art-frame {
+    width: 74px;
+    height: 74px;
+    border-radius: 14px;
+    padding: 2px;
+    background: linear-gradient(135deg, #4ADE80 0%, #A855F7 100%);
+    box-shadow: 0 0 18px rgba(34, 197, 94, 0.32);
+    flex-shrink: 0;
+  }
+  .art-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #0B0F17;
+  }
+  .art-inner img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .hero-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .hero-logo {
+    height: 34px;
+    width: auto;
+    align-self: flex-start;
+    margin-bottom: 7px;
+    display: block;
+  }
+  .hero-sub1 {
+    color: #E2E8F0;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .hero-sub2 {
+    color: #94A3B8;
+    font-size: 11.5px;
+    margin-top: 3px;
+    line-height: 1.35;
+  }
+
+  /* Main Content */
+  .main {
+    padding: 18px 22px 14px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    flex: 1;
+    overflow-y: auto;
+  }
+  .card {
+    background: #111827;
+    border: 1px solid #1F2C40;
+    border-radius: 12px;
+    padding: 16px 18px;
+  }
+
+  .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    gap: 12px;
+  }
+  .card-title {
+    color: #F1F5F9;
+    font-size: 13.5px;
+    font-weight: 700;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 11px;
+    border-radius: 12px;
+    font-size: 11.5px;
+    font-weight: 600;
+    border: 1px solid #166534;
+    background: #0F291E;
+    color: #86EFAC;
+    white-space: nowrap;
+  }
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #4ADE80;
+  }
+  .status-pill.ready {
+    background: #0E2433;
+    border-color: #075985;
+    color: #7DD3FC;
+  }
+  .status-pill.ready .status-dot { background: #38BDF8; }
+  .status-pill.warn {
+    background: #27220D;
+    border-color: #854D0E;
+    color: #FEF08A;
+  }
+  .status-pill.warn .status-dot { background: #FACC15; }
+  .status-pill.outdated {
+    background: #2E1A0B;
+    border-color: #C2410C;
+    color: #FDBA74;
+  }
+  .status-pill.outdated .status-dot { background: #FB923C; }
+  .status-pill.err {
+    background: #2B1117;
+    border-color: #991B1B;
+    color: #FCA5A5;
+  }
+  .status-pill.err .status-dot { background: #F87171; }
+
+  .input-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .path-input {
+    flex: 1;
+    height: 40px;
+    background: #090D16;
+    border: 1px solid #28374E;
+    border-radius: 8px;
+    color: #F8FAFC;
+    font-size: 13px;
+    padding: 0 12px;
+    outline: none;
+    -webkit-user-select: text;
+    user-select: text;
+    font-family: inherit;
+    transition: border-color 0.15s;
+  }
+  .path-input:focus {
+    border-color: #22C55E;
+  }
+  .btn-browse {
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 8px;
+    background: #22304A;
+    border: 1px solid #384B6E;
+    color: #F8FAFC;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .btn-browse:hover {
+    background: #2C3E5F;
+    border-color: #22C55E;
+  }
+
+  .sub-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .hint-text {
+    color: #64748B;
+    font-size: 11.5px;
+  }
+  .chip-group {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .btn-chip {
+    padding: 6px 12px;
+    border-radius: 7px;
+    background: #1A2436;
+    border: 1px solid #2C3B54;
+    color: #CBD5E1;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .btn-chip:hover:not(:disabled) {
+    background: #25334C;
+    border-color: #38BDF8;
+    color: #F8FAFC;
+  }
+  .btn-chip:disabled {
+    opacity: 0.42;
+    cursor: default;
+  }
+
+  /* CTA Buttons Row */
+  .cta-row {
+    display: flex;
+    gap: 10px;
+  }
+  .btn-primary {
+    flex: 1;
+    height: 46px;
+    border-radius: 10px;
+    border: 1px solid #4ADE80;
+    background: linear-gradient(90deg, #22C55E 0%, #10B981 100%);
+    color: #052E16;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 0 18px rgba(34, 197, 94, 0.32);
+    transition: filter 0.15s, transform 0.08s;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: linear-gradient(90deg, #4ADE80 0%, #2DD4BF 100%);
+  }
+  .btn-primary:active:not(:disabled) {
+    transform: scale(0.99);
+  }
+  .btn-primary:disabled {
+    background: #1E293B;
+    border-color: #334155;
+    color: #64748B;
+    box-shadow: none;
+    cursor: default;
+  }
+  .btn-secondary {
+    height: 46px;
+    padding: 0 18px;
+    border-radius: 10px;
+    background: #182234;
+    border: 1px solid #2D3D56;
+    color: #E2E8F0;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background: #223049;
+    border-color: #475569;
+  }
+  .btn-secondary:disabled {
+    background: #111827;
+    border-color: #1F2937;
+    color: #475569;
+    cursor: default;
+  }
+  .btn-danger {
+    height: 46px;
+    padding: 0 18px;
+    border-radius: 10px;
+    background: #2A1219;
+    border: 1px solid #7F1D1D;
+    color: #FCA5A5;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: #991B1B;
+    border-color: #EF4444;
+    color: #FFFFFF;
+  }
+  .btn-danger:disabled {
+    background: #111827;
+    border-color: #1F2937;
+    color: #475569;
+    cursor: default;
+  }
+
+  /* Toast Banner */
+  .toast {
+    display: none;
+    padding: 10px 14px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.4;
+    border: 1px solid #166534;
+    background: #0F291E;
+    color: #86EFAC;
+  }
+  .toast.show { display: block; }
+  .toast.warn {
+    background: #2E1A0B;
+    border-color: #C2410C;
+    color: #FDBA74;
+  }
+  .toast.error {
+    background: #2B1117;
+    border-color: #991B1B;
+    color: #FCA5A5;
+  }
+
+  /* Quick Guide Card */
+  .guide-header {
+    color: #4ADE80;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    margin-bottom: 11px;
+  }
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .step {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 12.5px;
+    line-height: 1.42;
+    color: #CBD5E1;
+  }
+  .step-badge {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #132A20;
+    border: 1px solid #166534;
+    color: #4ADE80;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .step-badge.info {
+    background: #172554;
+    border-color: #1D4ED8;
+    color: #60A5FA;
+  }
+  .step strong { color: #F8FAFC; font-weight: 600; }
+  .step .hl { color: #4ADE80; font-weight: 600; }
+  .step .mono {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: #E2E8F0;
+  }
+  .step.note { color: #94A3B8; font-size: 12px; }
+
+  /* Footer */
+  .footer {
+    height: 36px;
+    background: #090D16;
+    padding: 0 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: #64748B;
+    border-top: 1px solid rgba(255, 255, 255, 0.04);
+    flex-shrink: 0;
+  }
+  .footer-right { color: #475569; }
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="titlebar">
+      <div class="titlebar-dot"></div>
+      <div class="titlebar-title">PATHOGENIC VIỆT HÓA</div>
+      <div id="versionBadge" class="version-badge">v__APP_VERSION__</div>
+    </div>
+
+    <div class="hero">
+      <div class="art-frame">
+        <div class="art-inner">
+          <img src="__ICON_DATA_URI__" alt="Pathogenic">
+        </div>
+      </div>
+      <div class="hero-text">
+        <img class="hero-logo" src="__LOGO_DATA_URI__" alt="PATHOGENIC">
+        <div class="hero-sub1">Bản dịch Tiếng Việt theo ngữ cảnh (1.865 chuỗi + chuẩn font tiêu đề)</div>
+        <div class="hero-sub2">An toàn tuyệt đối • Không sửa file gốc game • Giữ nguyên thành tựu Steam</div>
+      </div>
+    </div>
+
+    <div class="main">
+      <div class="card">
+        <div class="card-top">
+          <div class="card-title">Thư mục cài đặt game Pathogenic</div>
+          <div id="statusPill" class="status-pill warn">
+            <span class="status-dot"></span>
+            <span id="statusText">Đang kiểm tra...</span>
+          </div>
+        </div>
+
+        <div class="input-row">
+          <input id="txtPath" class="path-input" type="text" spellcheck="false"
+                 placeholder="~/Library/Application Support/Steam/steamapps/common/Pathogenic">
+          <button id="btnBrowse" class="btn-browse">Chọn thư mục...</button>
+        </div>
+
+        <div class="sub-row">
+          <div class="hint-text">Chọn thư mục chứa hoặc chọn thẳng Pathogenic.app</div>
+          <div class="chip-group">
+            <button id="btnDetect" class="btn-chip">Tự động tìm Steam</button>
+            <button id="btnOpenMods" class="btn-chip" disabled>Mở thư mục mods</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="cta-row">
+        <button id="btnInstall" class="btn-primary" disabled>CÀI ĐẶT VIỆT HÓA</button>
+        <button id="btnLaunch" class="btn-secondary" disabled>Mở game</button>
+        <button id="btnUninstall" class="btn-danger" disabled>Gỡ Việt Hóa</button>
+      </div>
+
+      <div id="toast" class="toast"></div>
+
+      <div class="card">
+        <div class="guide-header">HƯỚNG DẪN CÀI ĐẶT NHANH (macOS)</div>
+        <div class="steps">
+          <div class="step">
+            <div class="step-badge">1</div>
+            <div>Đóng game <strong>Pathogenic</strong> (nếu đang mở) rồi kiểm tra thư mục game ở khung phía trên.</div>
+          </div>
+          <div class="step">
+            <div class="step-badge">2</div>
+            <div>Nhấn <span class="hl">Cài đặt Việt Hóa</span> — công cụ tự động chép mod vào <span class="mono">mods/bryan-vietnamese.zip</span>.</div>
+          </div>
+          <div class="step">
+            <div class="step-badge">3</div>
+            <div>Mở game → vào <strong>Settings → Game → Language</strong> → chọn <span class="hl">Ngôn ngữ: Tiếng Việt</span> ở cuối danh sách.</div>
+          </div>
+          <div class="step note">
+            <div class="step-badge info">i</div>
+            <div>An toàn tuyệt đối: Không đụng gói gốc <strong>Pathogenic.app</strong>, vẫn giữ nguyên sau khi game cập nhật và có thể gỡ bất cứ lúc nào.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div>Copyright © Trần Thanh Duy</div>
+      <div id="footerRight" class="footer-right">Pathogenic Việt Hóa • v__APP_VERSION__</div>
+    </div>
+  </div>
+
+<script>
+  const txtPath = document.getElementById('txtPath');
+  const statusPill = document.getElementById('statusPill');
+  const statusText = document.getElementById('statusText');
+  const btnInstall = document.getElementById('btnInstall');
+  const btnLaunch = document.getElementById('btnLaunch');
+  const btnUninstall = document.getElementById('btnUninstall');
+  const btnOpenMods = document.getElementById('btnOpenMods');
+  const toast = document.getElementById('toast');
+
+  function send(action, payload) {
+    try {
+      if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.bridge) {
+        window.webkit.messageHandlers.bridge.postMessage(JSON.stringify(Object.assign({ action }, payload || {})));
+      }
+    } catch (e) {}
+  }
+
+  function showToast(msg, kind) {
+    if (!msg) {
+      toast.className = 'toast';
+      toast.textContent = '';
+      return;
+    }
+    toast.textContent = msg;
+    if (kind === 'error' || kind === true) toast.className = 'toast show error';
+    else if (kind === 'warn') toast.className = 'toast show warn';
+    else toast.className = 'toast show';
+  }
+
+  window.__updateState = function(state) {
+    if (typeof state.path === 'string' && state.setPath !== false) {
+      txtPath.value = state.path;
+    }
+    const valid = !!state.valid;
+    const installed = !!state.installed;
+    const bundledVer = state.bundledVersion || '__APP_VERSION__';
+    const installedVer = state.installedVersion || '';
+    const forceRemote = !!state.forceRemote;
+    const remoteVer = state.remoteVersion || bundledVer;
+    const canAutoDownload = !!state.canAutoDownload;
+    const needsLocalUpdate = !!state.needsLocalUpdate;
+    const targetVer = forceRemote ? remoteVer : bundledVer;
+
+    btnLaunch.disabled = !valid;
+    btnOpenMods.disabled = !valid;
+    btnUninstall.disabled = !installed;
+
+    if (forceRemote) {
+      statusPill.className = 'status-pill outdated';
+      statusText.textContent = 'Bắt buộc cập nhật v' + targetVer;
+      btnInstall.disabled = canAutoDownload ? !valid : false;
+      btnInstall.textContent = canAutoDownload
+        ? ('TẢI & CÀI BẢN MỚI NHẤT (v' + targetVer + ')')
+        : ('TẢI BỘ CÀI MỚI NHẤT (v' + targetVer + ')');
+    } else if (!txtPath.value.trim()) {
+      statusPill.className = 'status-pill warn';
+      statusText.textContent = 'Chưa chọn thư mục';
+      btnInstall.disabled = true;
+      btnInstall.textContent = 'CÀI ĐẶT VIỆT HÓA (v' + targetVer + ')';
+    } else if (!valid) {
+      statusPill.className = 'status-pill err';
+      statusText.textContent = 'Không tìm thấy Pathogenic.app';
+      btnInstall.disabled = true;
+      btnInstall.textContent = 'CÀI ĐẶT VIỆT HÓA (v' + targetVer + ')';
+    } else if (installed && needsLocalUpdate) {
+      statusPill.className = 'status-pill outdated';
+      statusText.textContent = 'Bản cũ v' + installedVer + ' → Cần cập nhật v' + targetVer;
+      btnInstall.disabled = false;
+      btnInstall.textContent = 'BẮT BUỘC CẬP NHẬT LÊN v' + targetVer;
+    } else if (installed) {
+      statusPill.className = 'status-pill';
+      statusText.textContent = 'Đã cài Việt Hóa (v' + installedVer + ')';
+      btnInstall.disabled = false;
+      btnInstall.textContent = 'CÀI LẠI VIỆT HÓA (v' + targetVer + ')';
+    } else {
+      statusPill.className = 'status-pill ready';
+      statusText.textContent = 'Sẵn sàng cài đặt (v' + targetVer + ')';
+      btnInstall.disabled = false;
+      btnInstall.textContent = 'CÀI ĐẶT VIỆT HÓA (v' + targetVer + ')';
+    }
+
+    if (typeof state.toast === 'string') {
+      showToast(state.toast, state.toastKind || (state.toastError ? 'error' : 'success'));
+    }
+  };
+
+  let typingTimer = null;
+  txtPath.addEventListener('input', () => {
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(() => {
+      send('check', { path: txtPath.value });
+    }, 150);
+  });
+
+  document.getElementById('btnBrowse').addEventListener('click', () => send('browse', { path: txtPath.value }));
+  document.getElementById('btnDetect').addEventListener('click', () => send('detect'));
+  btnOpenMods.addEventListener('click', () => send('open_mods', { path: txtPath.value }));
+  btnInstall.addEventListener('click', () => send('install', { path: txtPath.value }));
+  btnUninstall.addEventListener('click', () => send('uninstall', { path: txtPath.value }));
+  btnLaunch.addEventListener('click', () => send('launch', { path: txtPath.value }));
+
+  // Initial sync once WebKit loads
+  window.addEventListener('DOMContentLoaded', () => {
+    send('init');
+  });
+</script>
+</body>
+</html>

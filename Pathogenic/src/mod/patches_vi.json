@@ -1,0 +1,24 @@
+{
+	"main": {
+		"107": "Giao diện",
+		"182": "Nhập Seed",
+		"329": "Codex",
+		"396": "Artbook & Nhạc nền",
+		"448": "Seed:",
+		"949": "Lưu và thoát game",
+		"1050": "Chơi theo Seed",
+		"1105": "Thoát game",
+		"1169": "Multiplayer",
+		"1269": "Về màn hình chính",
+		"1650": "Bật công cụ sandbox{hr}Trong Codex, nhấp vào bào quan, đột biến hoặc kẻ địch để tạo chúng, và nhấp vào mầm bệnh cũ để khôi phục",
+		"1694": "Màn hình chính",
+		"1783": "Lưu và về màn hình chính"
+	},
+	"menus": {
+		"6": "Quay về màn hình chính?",
+		"9": "Tiến trình đã được lưu.\nNhấn Tiếp tục từ màn hình chính để tải màn chơi gần nhất.",
+		"13": "Màn hình chính",
+		"15": "Menu",
+		"24": "Credits"
+	}
+}

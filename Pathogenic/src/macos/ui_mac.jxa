@@ -1,0 +1,552 @@
+ObjC.import('Cocoa');
+ObjC.import('WebKit');
+ObjC.import('Foundation');
+
+var MOD_ID = 'bryan-vietnamese';
+var MOD_FILENAME = 'bryan-vietnamese.zip';
+var STEAM_APP_ID = '3808690';
+
+var gResourcesDir = '';
+var gWebView = null;
+var gWindow = null;
+var gDelegate = null;
+var gBridge = null;
+
+var gBundledVersion = '1.1.0';
+var gVersionCheckUrl = '';
+var gRemoteUpdate = null;
+var gForceRemote = false;
+
+function fm() {
+	return $.NSFileManager.defaultManager;
+}
+
+function fileExists(p) {
+	if (!p) return false;
+	return fm().fileExistsAtPath($(p));
+}
+
+function dirExists(p) {
+	if (!p) return false;
+	var isDir = Ref();
+	var ok = fm().fileExistsAtPathIsDirectory($(p), isDir);
+	return ok && isDir[0];
+}
+
+function expandTilde(p) {
+	if (!p) return '';
+	return ObjC.unwrap($(p).stringByExpandingTildeInPath);
+}
+
+function parentDir(p) {
+	if (!p) return '';
+	var clean = p.replace(/\/+$/, '');
+	return ObjC.unwrap($(clean).stringByDeletingLastPathComponent);
+}
+
+function compareSemver(a, b) {
+	var pa = String(a || '0.0.0').trim().replace(/^v/i, '').split('.');
+	var pb = String(b || '0.0.0').trim().replace(/^v/i, '').split('.');
+	var n = Math.max(pa.length, pb.length);
+	for (var i = 0; i < n; i++) {
+		var va = parseInt(pa[i] || '0', 10) || 0;
+		var vb = parseInt(pb[i] || '0', 10) || 0;
+		if (va !== vb) return va < vb ? -1 : 1;
+	}
+	return 0;
+}
+
+function runCmdCapture(launchPath, args) {
+	try {
+		var task = $.NSTask.alloc.init;
+		task.launchPath = $(launchPath);
+		var nsArgs = $.NSMutableArray.array;
+		for (var i = 0; i < args.length; i++) nsArgs.addObject($(args[i]));
+		task.arguments = nsArgs;
+		var pipe = $.NSPipe.pipe;
+		task.standardOutput = pipe;
+		task.standardError = $.NSPipe.pipe;
+		task.launch;
+		task.waitUntilExit;
+		var data = pipe.fileHandleForReading.readDataToEndOfFile;
+		var str = $.NSString.alloc.initWithDataEncoding(data, $.NSUTF8StringEncoding);
+		return (str && !str.isNil()) ? ObjC.unwrap(str) : '';
+	} catch (e) {
+		return '';
+	}
+}
+
+function loadBundledConfig() {
+	try {
+		var p = gResourcesDir + '/update_config.json';
+		if (!fileExists(p)) return;
+		var nsStr = $.NSString.stringWithContentsOfFileEncodingError($(p), $.NSUTF8StringEncoding, null);
+		if (!nsStr || nsStr.isNil()) return;
+		var d = JSON.parse(ObjC.unwrap(nsStr));
+		if (d && d.version) gBundledVersion = String(d.version);
+		if (d && d.version_check_url) gVersionCheckUrl = String(d.version_check_url);
+	} catch (e) {}
+}
+
+function readInstalledModVersion(dir) {
+	var zipPath = dir + '/mods/' + MOD_FILENAME;
+	if (!fileExists(zipPath)) return '';
+	try {
+		var out = runCmdCapture('/usr/bin/unzip', ['-p', zipPath, 'mods-unpacked/' + MOD_ID + '/manifest.json']);
+		if (out) {
+			var d = JSON.parse(out);
+			if (d && d.version_number) return String(d.version_number);
+		}
+	} catch (e) {}
+	return '1.0.0';
+}
+
+function checkRemoteVersionSync() {
+	if (!gVersionCheckUrl) return;
+	try {
+		var out = runCmdCapture('/usr/bin/curl', ['-fsSL', '--max-time', '4', gVersionCheckUrl]);
+		if (!out) return;
+		var d = JSON.parse(out);
+		if (!d || !d.latest_version) return;
+		var latest = String(d.latest_version);
+		var minReq = String(d.min_required_version || latest);
+		var force = (d.force_update !== false);
+		if (compareSemver(gBundledVersion, latest) < 0 && (force || compareSemver(gBundledVersion, minReq) < 0)) {
+			gRemoteUpdate = d;
+			gForceRemote = true;
+		}
+	} catch (e) {}
+}
+
+function findAppBundle(dir) {
+	if (!dirExists(dir)) return '';
+	var p1 = dir + '/Pathogenic.app';
+	if (dirExists(p1)) return p1;
+	var p2 = dir + '/pathogenic.app';
+	if (dirExists(p2)) return p2;
+	return '';
+}
+
+function isValidGameDir(dir) {
+	if (!dir || !dirExists(dir)) return false;
+	if (findAppBundle(dir)) return true;
+	if (fileExists(dir + '/pathogenic.pck') || fileExists(dir + '/Pathogenic.pck')) return true;
+	return false;
+}
+
+function normalizeGameDir(rawPath) {
+	if (!rawPath) return '';
+	var p = String(rawPath).trim().replace(/^["']|["']$/g, '').replace(/\/+$/, '');
+	if (!p) return '';
+	p = expandTilde(p);
+
+	if (/\.app$/i.test(p) && dirExists(p)) {
+		var par = parentDir(p);
+		if (isValidGameDir(par)) return par;
+	}
+	if (fileExists(p) && !dirExists(p)) {
+		p = parentDir(p);
+	}
+	if (isValidGameDir(p)) return p;
+	var up = parentDir(p);
+	if (isValidGameDir(up)) return up;
+	return p;
+}
+
+function isModInstalled(dir) {
+	return isValidGameDir(dir) && fileExists(dir + '/mods/' + MOD_FILENAME);
+}
+
+function autoDetectGame() {
+	var home = ObjC.unwrap($.NSHomeDirectory());
+	var steamBase = home + '/Library/Application Support/Steam';
+	var candidates = [
+		steamBase + '/steamapps/common/Pathogenic',
+		'/Applications/Pathogenic',
+		home + '/Applications/Pathogenic',
+		'/Applications',
+		home + '/Applications'
+	];
+
+	var vdfPath = steamBase + '/steamapps/libraryfolders.vdf';
+	if (fileExists(vdfPath)) {
+		try {
+			var nsStr = $.NSString.stringWithContentsOfFileEncodingError($(vdfPath), $.NSUTF8StringEncoding, null);
+			if (nsStr && !nsStr.isNil()) {
+				var txt = ObjC.unwrap(nsStr);
+				var re = /"path"\s+"([^"]+)"/gi;
+				var m;
+				while ((m = re.exec(txt)) !== null) {
+					var lib = m[1].replace(/\\\\/g, '/');
+					candidates.push(lib + '/steamapps/common/Pathogenic');
+				}
+			}
+		} catch (e) {}
+	}
+
+	for (var i = 0; i < candidates.length; i++) {
+		if (isValidGameDir(candidates[i])) return candidates[i];
+	}
+	return '';
+}
+
+function isGameRunning() {
+	try {
+		var apps = $.NSWorkspace.sharedWorkspace.runningApplications;
+		var n = apps.count;
+		for (var i = 0; i < n; i++) {
+			var a = apps.objectAtIndex(i);
+			var name = a.localizedName;
+			if (name && !name.isNil() && ObjC.unwrap(name).toLowerCase() === 'pathogenic') {
+				return true;
+			}
+		}
+	} catch (e) {}
+	return false;
+}
+
+function ensureModEnabledInProfile(destZip) {
+	try {
+		var home = ObjC.unwrap($.NSHomeDirectory());
+		var profileFile = home + '/Library/Application Support/Godot/app_userdata/Pathogenic/mod_user_profiles.json';
+		if (!fileExists(profileFile)) return;
+		var nsStr = $.NSString.stringWithContentsOfFileEncodingError($(profileFile), $.NSUTF8StringEncoding, null);
+		if (!nsStr || nsStr.isNil()) return;
+		var data = JSON.parse(ObjC.unwrap(nsStr));
+		if (!data || typeof data !== 'object') return;
+		var cur = data.current_profile || 'default';
+		if (!data.profiles || !data.profiles[cur]) return;
+		if (!data.profiles[cur].mod_list) data.profiles[cur].mod_list = {};
+		data.profiles[cur].mod_list[MOD_ID] = { is_active: true, zip_path: destZip };
+		var out = JSON.stringify(data, null, '\t');
+		$(out).writeToFileAtomicallyEncodingError($(profileFile), true, $.NSUTF8StringEncoding, null);
+	} catch (e) {}
+}
+
+function buildState(dir, extra) {
+	var valid = isValidGameDir(dir);
+	var installed = valid && isModInstalled(dir);
+	var installedVer = installed ? readInstalledModVersion(dir) : '';
+	var needsLocal = installed && (compareSemver(installedVer, gBundledVersion) < 0);
+	var st = {
+		path: dir,
+		valid: valid,
+		installed: installed,
+		bundledVersion: gBundledVersion,
+		installedVersion: installedVer,
+		needsLocalUpdate: needsLocal,
+		forceRemote: gForceRemote,
+		remoteVersion: gRemoteUpdate ? String(gRemoteUpdate.latest_version) : gBundledVersion,
+		canAutoDownload: !!(gRemoteUpdate && gRemoteUpdate.mod_zip_url)
+	};
+	if (gForceRemote && gRemoteUpdate && (!extra || typeof extra.toast === 'undefined')) {
+		var note = gRemoteUpdate.changelog ? (' ' + gRemoteUpdate.changelog) : '';
+		st.toast = '⚠ Đã có bản dịch mới v' + gRemoteUpdate.latest_version + ' (bộ cài này là bản cũ v' + gBundledVersion + ') — Bắt buộc cập nhật lên bản mới!' + note;
+		st.toastKind = 'warn';
+	} else if (needsLocal && (!extra || typeof extra.toast === 'undefined')) {
+		st.toast = '⚠ Máy bạn đang dùng bản Việt Hóa cũ (v' + installedVer + '). Hãy cập nhật ngay lên v' + gBundledVersion + ' để sửa lỗi font & bản dịch mới nhất!';
+		st.toastKind = 'warn';
+	}
+	if (extra) {
+		for (var k in extra) st[k] = extra[k];
+	}
+	return st;
+}
+
+function pushState(obj) {
+	if (!gWebView) return;
+	var js = 'window.__updateState(' + JSON.stringify(obj) + ');';
+	gWebView.evaluateJavaScriptCompletionHandler($(js), null);
+}
+
+function askConfirm(title, message, okLabel, cancelLabel) {
+	var alert = $.NSAlert.alloc.init;
+	alert.messageText = $(title);
+	alert.informativeText = $(message);
+	alert.alertStyle = $.NSAlertStyleWarning;
+	alert.addButtonWithTitle($(okLabel));
+	alert.addButtonWithTitle($(cancelLabel));
+	return alert.runModal === $.NSAlertFirstButtonReturn;
+}
+
+function handleMessage(msgStr) {
+	var req;
+	try { req = JSON.parse(msgStr); } catch (e) { return; }
+	var action = req.action;
+
+	if (action === 'init') {
+		checkRemoteVersionSync();
+		var detected = autoDetectGame();
+		pushState(buildState(detected));
+		return;
+	}
+
+	if (action === 'detect') {
+		var found = autoDetectGame();
+		if (found) {
+			pushState(buildState(found, {
+				toast: '✓ Đã tự động tìm thấy thư mục Pathogenic trên Steam!',
+				toastKind: 'success'
+			}));
+		} else {
+			pushState(buildState('', {
+				setPath: false,
+				toast: 'Không tự tìm thấy game trên Steam. Hãy nhấn "Chọn thư mục..." để trỏ đến thư mục chứa Pathogenic.app.',
+				toastKind: 'error'
+			}));
+		}
+		return;
+	}
+
+	if (action === 'check') {
+		var norm = normalizeGameDir(req.path || '');
+		pushState(buildState(norm, { setPath: false }));
+		return;
+	}
+
+	if (action === 'browse') {
+		var panel = $.NSOpenPanel.openPanel;
+		panel.title = $('Chọn thư mục cài game Pathogenic (hoặc Pathogenic.app)');
+		panel.canChooseDirectories = true;
+		panel.canChooseFiles = true;
+		panel.allowsMultipleSelection = false;
+		panel.treatsFilePackagesAsDirectories = false;
+
+		var cur = normalizeGameDir(req.path || '');
+		var home = ObjC.unwrap($.NSHomeDirectory());
+		var startDir = dirExists(cur) ? cur : (home + '/Library/Application Support/Steam/steamapps/common');
+		if (!dirExists(startDir)) startDir = home;
+		panel.directoryURL = $.NSURL.fileURLWithPath($(startDir));
+
+		if (panel.runModal === $.NSModalResponseOK) {
+			var picked = ObjC.unwrap(panel.URL.path);
+			var clean = normalizeGameDir(picked);
+			pushState(buildState(clean, { toast: '' }));
+		}
+		return;
+	}
+
+	if (action === 'open_mods') {
+		var dir = normalizeGameDir(req.path || '');
+		if (!isValidGameDir(dir)) return;
+		var modsDir = dir + '/mods';
+		fm().createDirectoryAtPathWithIntermediateDirectoriesAttributesError($(modsDir), true, null, null);
+		$.NSWorkspace.sharedWorkspace.openURL($.NSURL.fileURLWithPath($(modsDir)));
+		return;
+	}
+
+	if (action === 'launch') {
+		var dir = normalizeGameDir(req.path || '');
+		if (!isValidGameDir(dir)) return;
+		if (dir.toLowerCase().indexOf('steamapps') >= 0) {
+			$.NSWorkspace.sharedWorkspace.openURL($.NSURL.URLWithString($('steam://rungameid/' + STEAM_APP_ID)));
+		} else {
+			var appBundle = findAppBundle(dir);
+			if (appBundle) {
+				$.NSWorkspace.sharedWorkspace.openURL($.NSURL.fileURLWithPath($(appBundle)));
+			}
+		}
+		return;
+	}
+
+	if (action === 'install') {
+		if (gForceRemote && gRemoteUpdate) {
+			if (!gRemoteUpdate.mod_zip_url) {
+				var dl = gRemoteUpdate.macos_download_url || gRemoteUpdate.release_page_url || '';
+				if (dl) $.NSWorkspace.sharedWorkspace.openURL($.NSURL.URLWithString($(dl)));
+				return;
+			}
+		}
+
+		var dir = normalizeGameDir(req.path || '');
+		if (!isValidGameDir(dir)) {
+			pushState(buildState(dir, {
+				toast: '✗ Không tìm thấy Pathogenic.app trong thư mục đã chọn.',
+				toastKind: 'error'
+			}));
+			return;
+		}
+		if (isGameRunning()) {
+			if (!askConfirm('Cảnh báo', 'Game Pathogenic đang chạy!\nBạn nên đóng game trước khi cài để tránh lỗi.\n\nVẫn tiếp tục cài đặt?', 'Vẫn cài đặt', 'Hủy')) {
+				return;
+			}
+		}
+
+		var modsDir = dir + '/mods';
+		var mkOk = fm().createDirectoryAtPathWithIntermediateDirectoriesAttributesError($(modsDir), true, null, null);
+		if (!mkOk) {
+			pushState(buildState(dir, {
+				toast: '✗ Không có quyền tạo thư mục mods tại: ' + modsDir,
+				toastKind: 'error'
+			}));
+			return;
+		}
+
+		var destZip = modsDir + '/' + MOD_FILENAME;
+		var installedVerLabel = gBundledVersion;
+
+		if (gForceRemote && gRemoteUpdate && gRemoteUpdate.mod_zip_url) {
+			var tmpZip = destZip + '.download';
+			runCmdCapture('/usr/bin/curl', ['-fsSL', '--max-time', '30', '-o', tmpZip, String(gRemoteUpdate.mod_zip_url)]);
+			if (!fileExists(tmpZip)) {
+				pushState(buildState(dir, {
+					toast: '✗ Không thể tải bản Việt Hóa mới nhất từ máy chủ.',
+					toastKind: 'error'
+				}));
+				return;
+			}
+			if (gRemoteUpdate.mod_zip_sha256) {
+				var shaOut = runCmdCapture('/usr/bin/shasum', ['-a', '256', tmpZip]).trim().split(/\s+/)[0] || '';
+				if (shaOut.toUpperCase() !== String(gRemoteUpdate.mod_zip_sha256).trim().toUpperCase()) {
+					fm().removeItemAtPathError($(tmpZip), null);
+					pushState(buildState(dir, {
+						toast: '✗ Tệp tải xuống không khớp mã kiểm tra SHA-256.',
+						toastKind: 'error'
+					}));
+					return;
+				}
+			}
+			if (fileExists(destZip)) fm().removeItemAtPathError($(destZip), null);
+			fm().moveItemAtPathToPathError($(tmpZip), $(destZip), null);
+			installedVerLabel = String(gRemoteUpdate.latest_version);
+			gForceRemote = false;
+		} else {
+			var srcMod = gResourcesDir + '/' + MOD_FILENAME;
+			if (!fileExists(srcMod)) {
+				pushState(buildState(dir, {
+					toast: '✗ Lỗi gói cài đặt: không tìm thấy file mod tích hợp.',
+					toastKind: 'error'
+				}));
+				return;
+			}
+			if (fileExists(destZip)) fm().removeItemAtPathError($(destZip), null);
+			var cpOk = fm().copyItemAtPathToPathError($(srcMod), $(destZip), null);
+			if (!cpOk) {
+				pushState(buildState(dir, {
+					toast: '✗ Không thể chép file mod vào: ' + destZip,
+					toastKind: 'error'
+				}));
+				return;
+			}
+		}
+
+		ensureModEnabledInProfile(destZip);
+		pushState(buildState(dir, {
+			toast: '✓ Cài đặt Việt Hóa v' + installedVerLabel + ' thành công! Hãy nhấn "Mở game" → Settings → Game → Language → chọn "Ngôn ngữ: Tiếng Việt".',
+			toastKind: 'success'
+		}));
+		return;
+	}
+
+	if (action === 'uninstall') {
+		var dir = normalizeGameDir(req.path || '');
+		if (!isValidGameDir(dir)) return;
+		if (isGameRunning()) {
+			pushState(buildState(dir, {
+				toast: '✗ Vui lòng đóng game Pathogenic trước khi gỡ bản Việt Hóa.',
+				toastKind: 'error'
+			}));
+			return;
+		}
+		if (!askConfirm('Xác nhận gỡ Việt Hóa', 'Bạn có chắc muốn gỡ bản Việt Hóa khỏi thư mục game?\n(Gói game Pathogenic.app gốc không bị ảnh hưởng)', 'Gỡ Việt Hóa', 'Hủy')) {
+			return;
+		}
+		var destZip = dir + '/mods/' + MOD_FILENAME;
+		if (fileExists(destZip)) {
+			fm().removeItemAtPathError($(destZip), null);
+		}
+		pushState(buildState(dir, {
+			toast: 'Đã gỡ bỏ bản Việt Hóa thành công. Game đã trở về nguyên bản.',
+			toastKind: 'success'
+		}));
+		return;
+	}
+}
+
+ObjC.registerSubclass({
+	name: 'PathogenicBridgeHandler',
+	superclass: 'NSObject',
+	protocols: ['WKScriptMessageHandler'],
+	methods: {
+		'userContentController:didReceiveScriptMessage:': {
+			types: ['void', ['id', 'id']],
+			implementation: function(userContentController, message) {
+				try {
+					var body = ObjC.unwrap(message.body);
+					handleMessage(body);
+				} catch (e) {}
+			}
+		}
+	}
+});
+
+ObjC.registerSubclass({
+	name: 'PathogenicAppDelegate',
+	superclass: 'NSObject',
+	methods: {
+		'applicationDidFinishLaunching:': {
+			types: ['void', ['id']],
+			implementation: function(notification) {
+				var width = 684;
+				var height = 712;
+				var rect = $.NSMakeRect(0, 0, width, height);
+				var mask = $.NSWindowStyleMaskTitled
+					| $.NSWindowStyleMaskClosable
+					| $.NSWindowStyleMaskMiniaturizable;
+
+				gWindow = $.NSWindow.alloc.initWithContentRectStyleMaskBackingDefer(
+					rect, mask, $.NSBackingStoreBuffered, false
+				);
+				gWindow.title = $('Pathogenic — Bộ Cài Việt Hóa (v' + gBundledVersion + ')');
+				gWindow.titlebarAppearsTransparent = true;
+				gWindow.backgroundColor = $.NSColor.colorWithSRGBRedGreenBlueAlpha(15 / 255, 21 / 255, 33 / 255, 1.0);
+				try {
+					var dark = $.NSAppearance.appearanceNamed($('NSAppearanceNameDarkAqua'));
+					if (dark && !dark.isNil()) gWindow.appearance = dark;
+				} catch (e) {}
+
+				var config = $.WKWebViewConfiguration.alloc.init;
+				gBridge = $.PathogenicBridgeHandler.alloc.init;
+				config.userContentController.addScriptMessageHandlerName(gBridge, $('bridge'));
+
+				gWebView = $.WKWebView.alloc.initWithFrameConfiguration($.NSMakeRect(0, 0, width, height), config);
+				gWebView.autoresizingMask = $.NSViewWidthSizable | $.NSViewHeightSizable;
+				try { gWebView.setValueForKey(false, $('drawsBackground')); } catch (e) {}
+
+				var htmlPath = gResourcesDir + '/ui.html';
+				var htmlStr = $.NSString.stringWithContentsOfFileEncodingError($(htmlPath), $.NSUTF8StringEncoding, null);
+				var baseURL = $.NSURL.fileURLWithPath($(gResourcesDir));
+				gWebView.loadHTMLStringBaseURL(htmlStr, baseURL);
+
+				gWindow.contentView.addSubview(gWebView);
+				gWindow.center();
+				gWindow.makeKeyAndOrderFront(null);
+				$.NSApp.activateIgnoringOtherApps(true);
+			}
+		},
+		'applicationShouldTerminateAfterLastWindowClosed:': {
+			types: ['bool', ['id']],
+			implementation: function(sender) {
+				return true;
+			}
+		}
+	}
+});
+
+function run(argv) {
+	gResourcesDir = (argv && argv.length > 0) ? String(argv[0]) : '';
+	loadBundledConfig();
+	var app = $.NSApplication.sharedApplication;
+	app.setActivationPolicy($.NSApplicationActivationPolicyRegular);
+	try {
+		var iconPath = gResourcesDir + '/AppIcon.icns';
+		if (fileExists(iconPath)) {
+			var img = $.NSImage.alloc.initWithContentsOfFile($(iconPath));
+			if (img && !img.isNil()) app.setApplicationIconImage(img);
+		}
+	} catch (e) {}
+
+	gDelegate = $.PathogenicAppDelegate.alloc.init;
+	app.delegate = gDelegate;
+	app.run();
+}
