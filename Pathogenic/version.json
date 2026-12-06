@@ -1,13 +1,13 @@
 {
   "game": "Pathogenic",
   "mod_id": "bryan-vietnamese",
-  "latest_version": "1.2.1",
-  "min_required_version": "1.2.1",
+  "latest_version": "1.2.2",
+  "min_required_version": "1.2.2",
   "force_update": true,
-  "changelog": "Cho phép người chơi tiếp tục chơi bình thường ở bản dịch cũ nếu chưa muốn cập nhật (tắt thông báo / đóng bộ cài); khi bấm cài/cập nhật trong bộ cài hoặc trong game sẽ luôn tự động tải và cài bản mới nhất từ GitHub.",
+  "changelog": "Sửa lỗi bị cắt cạnh dưới/trên ở tên mầm bệnh và các tiêu đề dùng FontVariation Teko (khử spacing âm -4/-14 trên toàn bộ giao diện) và rút gọn dòng mô tả Vi khuẩn vừa khít 1 dòng.",
   "mod_zip_url": "https://raw.githubusercontent.com/DuyDev1205/TranslateGame/main/Pathogenic/release/bryan-vietnamese.zip",
-  "mod_zip_sha256": "9B0B0C97F427E64DC34A6D38929ABEA532C4163C4F5D4C74022DC57A1819A79F",
-  "windows_download_url": "https://github.com/DuyDev1205/TranslateGame/releases/download/pathogenic-v1.2.1/Pathogenic_VietHoa_Windows_v1.2.1.zip",
-  "macos_download_url": "https://github.com/DuyDev1205/TranslateGame/releases/download/pathogenic-v1.2.1/Pathogenic_VietHoa_macOS_v1.2.1.zip",
+  "mod_zip_sha256": "CB4014717E4E7DFCBF391AB416B532E6C90A48D06FD9A8677F6E7B5E5C9740B4",
+  "windows_download_url": "https://github.com/DuyDev1205/TranslateGame/releases/download/pathogenic-v1.2.2/Pathogenic_VietHoa_Windows_v1.2.2.zip",
+  "macos_download_url": "https://github.com/DuyDev1205/TranslateGame/releases/download/pathogenic-v1.2.2/Pathogenic_VietHoa_macOS_v1.2.2.zip",
   "release_page_url": "https://github.com/DuyDev1205/TranslateGame/releases/latest"
 }

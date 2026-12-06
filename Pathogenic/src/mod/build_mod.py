@@ -206,6 +206,8 @@ var _orig_teko_data: PackedByteArray = PackedByteArray()
 var _vi_teko_data: PackedByteArray = PackedByteArray()
 var _orig_teko_fallbacks: Array[Font] = []
 var _vi_font_active := false
+var _patched_fvs: Array[WeakRef] = []
+var _patched_controls: Array[WeakRef] = []
 
 var _update_http: HTTPRequest = null
 var _download_http: HTTPRequest = null
@@ -249,6 +251,9 @@ func _post_ready() -> void:
 	if signal_bus != null and signal_bus.has_signal("language_changed"):
 		if not signal_bus.language_changed.is_connected(_apply_font_for_locale):
 			signal_bus.language_changed.connect(_apply_font_for_locale)
+	var tree := get_tree()
+	if tree != null and not tree.node_added.is_connected(_on_node_added):
+		tree.node_added.connect(_on_node_added)
 	_apply_font_for_locale()
 	if not VERSION_CHECK_URL.is_empty():
 		_check_remote_version()
@@ -288,6 +293,9 @@ func _apply_font_for_locale() -> void:
 		_teko_font.emit_changed()
 
 		_vi_font_active = true
+		var tree := get_tree()
+		if tree != null and tree.root != null:
+			_walk_and_fix_controls(tree.root, true)
 		ModLoaderLog.info("Applied safe Exo2 font override for Teko (font_name='%s', has_A_dot=%s, has_E_circ=%s)." % [
 			_teko_font.get_font_name(),
 			_teko_font.has_char("Ạ".unicode_at(0)),
@@ -300,7 +308,93 @@ func _apply_font_for_locale() -> void:
 		_teko_font.fallbacks = _orig_teko_fallbacks.duplicate()
 		_teko_font.emit_changed()
 		_vi_font_active = false
+		_restore_patched_font_variations()
 		ModLoaderLog.info("Restored original Teko heading font for non-Vietnamese locale.", LOG_NAME)
+
+
+func _uses_teko_font(f: Font) -> bool:
+	var cur := f
+	var depth := 0
+	while cur != null and depth < 6:
+		if cur == _teko_font:
+			return true
+		if cur is FontVariation:
+			cur = (cur as FontVariation).base_font
+		else:
+			break
+		depth += 1
+	return false
+
+
+func _patch_font_variation_for_vi(fv: FontVariation, is_vi: bool) -> void:
+	if fv == null or not _uses_teko_font(fv):
+		return
+	if is_vi:
+		var changed := false
+		if not fv.has_meta("vi_orig_spacing_top"):
+			fv.set_meta("vi_orig_spacing_top", fv.spacing_top)
+			fv.set_meta("vi_orig_spacing_bottom", fv.spacing_bottom)
+			_patched_fvs.append(weakref(fv))
+		if fv.spacing_top < 0:
+			fv.spacing_top = 0
+			changed = true
+		if fv.spacing_bottom < 0:
+			fv.spacing_bottom = 0
+			changed = true
+		if changed:
+			fv.emit_changed()
+	elif fv.has_meta("vi_orig_spacing_top"):
+		fv.spacing_top = int(fv.get_meta("vi_orig_spacing_top"))
+		fv.spacing_bottom = int(fv.get_meta("vi_orig_spacing_bottom"))
+		fv.emit_changed()
+
+
+func _restore_patched_font_variations() -> void:
+	for wr in _patched_fvs:
+		var obj = wr.get_ref()
+		if obj is FontVariation:
+			_patch_font_variation_for_vi(obj as FontVariation, false)
+	for wr in _patched_controls:
+		var ctrl = wr.get_ref()
+		if ctrl is Control and ctrl.has_meta("vi_orig_clip"):
+			(ctrl as Control).clip_contents = bool(ctrl.get_meta("vi_orig_clip"))
+
+
+func _inspect_control_fonts(ctrl: Control, is_vi: bool) -> void:
+	if ctrl == null or _teko_font == null:
+		return
+	var uses_teko := false
+	for font_key in [&"font", &"normal_font", &"bold_font", &"italics_font", &"bold_italics_font"]:
+		if ctrl.has_theme_font_override(font_key):
+			var f := ctrl.get_theme_font(font_key)
+			if _uses_teko_font(f):
+				uses_teko = true
+				if f is FontVariation:
+					_patch_font_variation_for_vi(f as FontVariation, is_vi)
+	if ctrl is Label:
+		var lbl := ctrl as Label
+		if lbl.label_settings != null and _uses_teko_font(lbl.label_settings.font):
+			uses_teko = true
+			if lbl.label_settings.font is FontVariation:
+				_patch_font_variation_for_vi(lbl.label_settings.font as FontVariation, is_vi)
+	if uses_teko and is_vi:
+		if ctrl.name == &"InfoName" or (ctrl is RichTextLabel and not (ctrl as RichTextLabel).scroll_active):
+			if not ctrl.has_meta("vi_orig_clip"):
+				ctrl.set_meta("vi_orig_clip", ctrl.clip_contents)
+				_patched_controls.append(weakref(ctrl))
+			ctrl.clip_contents = false
+
+
+func _on_node_added(node: Node) -> void:
+	if _vi_font_active and node is Control:
+		_inspect_control_fonts(node as Control, true)
+
+
+func _walk_and_fix_controls(node: Node, is_vi: bool) -> void:
+	if node is Control:
+		_inspect_control_fonts(node as Control, is_vi)
+	for child in node.get_children():
+		_walk_and_fix_controls(child, is_vi)
 
 
 # --- Mandatory Remote Version Check & In-Game Auto-Updater ---
