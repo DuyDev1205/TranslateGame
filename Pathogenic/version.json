@@ -1,13 +1,13 @@
 {
   "game": "Pathogenic",
   "mod_id": "bryan-vietnamese",
-  "latest_version": "1.1.2",
-  "min_required_version": "1.1.2",
+  "latest_version": "1.2.0",
+  "min_required_version": "1.2.0",
   "force_update": true,
-  "changelog": "Sửa triệt để lỗi ô trắng chữ trên màn hình chính, giữ nguyên nút Multiplayer cùng Codex/Seed/Artbook/Menu/Credits, và kích hoạt kiểm tra bắt buộc cập nhật từ xa qua GitHub.",
+  "changelog": "Sửa diễn đạt xác nhận ('Thật sự ...' -> 'Xác nhận: ...'); nâng cấp cơ chế bắt buộc cập nhật chặt chẽ: khóa mở game ở bộ cài cho tới khi nâng cấp bản mới nhất, thêm tự động tải + ghi đè + khởi động lại game 1 chạm ngay trong game trên cả Windows & macOS.",
   "mod_zip_url": "https://raw.githubusercontent.com/DuyDev1205/TranslateGame/main/Pathogenic/release/bryan-vietnamese.zip",
-  "mod_zip_sha256": "7398C89CCE32C5B22341D5A941B08067263CA4F8D544C6B216217D4F2910B21D",
-  "windows_download_url": "https://github.com/DuyDev1205/TranslateGame/releases/download/pathogenic-v1.1.2/Pathogenic_VietHoa_Windows_v1.1.2.zip",
-  "macos_download_url": "https://github.com/DuyDev1205/TranslateGame/releases/download/pathogenic-v1.1.2/Pathogenic_VietHoa_macOS_v1.1.2.zip",
+  "mod_zip_sha256": "19A20703078EABC5C24F5DB6BB9A5E7E790A6BE902F9539153BCF49565B91D72",
+  "windows_download_url": "https://github.com/DuyDev1205/TranslateGame/releases/download/pathogenic-v1.2.0/Pathogenic_VietHoa_Windows_v1.2.0.zip",
+  "macos_download_url": "https://github.com/DuyDev1205/TranslateGame/releases/download/pathogenic-v1.2.0/Pathogenic_VietHoa_macOS_v1.2.0.zip",
   "release_page_url": "https://github.com/DuyDev1205/TranslateGame/releases/latest"
 }

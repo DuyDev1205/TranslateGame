@@ -23,8 +23,8 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("Bo cai dat Viet hoa Tieng Viet cho game Pathogenic")]
 [assembly: AssemblyProduct("Pathogenic Viet Hoa")]
 [assembly: AssemblyCopyright("Copyright © Trần Thanh Duy")]
-[assembly: AssemblyVersion("1.1.2.0")]
-[assembly: AssemblyFileVersion("1.1.2.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 namespace PathogenicVietHoaInstaller
 {
@@ -116,16 +116,24 @@ namespace PathogenicVietHoaInstaller
             }
         }
 
+        public static string AppendCacheBuster(string url)
+        {
+            if (string.IsNullOrWhiteSpace(url)) return url;
+            long ts = (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;
+            return url + (url.Contains("?") ? "&" : "?") + "t=" + ts;
+        }
+
         public static RemoteVersionInfo FetchRemoteVersion(string url)
         {
             if (string.IsNullOrWhiteSpace(url)) return null;
             try
             {
                 ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls12;
-                var req = (HttpWebRequest)WebRequest.Create(url);
-                req.Timeout = 5000;
-                req.ReadWriteTimeout = 5000;
-                req.UserAgent = "PathogenicVietHoaInstaller/1.1.0";
+                var req = (HttpWebRequest)WebRequest.Create(AppendCacheBuster(url));
+                req.Timeout = 4500;
+                req.ReadWriteTimeout = 4500;
+                req.Headers.Add("Cache-Control", "no-cache");
+                req.UserAgent = "PathogenicVietHoaInstaller/1.2.0";
                 using (var resp = (HttpWebResponse)req.GetResponse())
                 using (var sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
                 {
@@ -448,6 +456,7 @@ namespace PathogenicVietHoaInstaller
         private readonly UpdateConfig _config;
         private RemoteVersionInfo _remoteUpdate = null;
         private bool _forceRemoteUpdate = false;
+        private bool _checkingRemote = false;
         private bool _busy = false;
 
         private TextBox _txtPath;
@@ -1005,23 +1014,26 @@ namespace PathogenicVietHoaInstaller
         private void StartRemoteVersionCheck()
         {
             if (string.IsNullOrWhiteSpace(_config.VersionCheckUrl)) return;
+            _checkingRemote = true;
+            UpdatePathStatus();
             Task.Run(() =>
             {
                 var info = VersionHelper.FetchRemoteVersion(_config.VersionCheckUrl);
-                if (info == null) return;
-                bool remoteNewer = VersionHelper.Compare(_config.Version, info.LatestVersion) < 0;
-                bool mandatory = info.ForceUpdate || VersionHelper.Compare(_config.Version, info.MinRequiredVersion) < 0;
-                if (remoteNewer && mandatory)
+                Window.Dispatcher.Invoke(() =>
                 {
-                    Window.Dispatcher.Invoke(() =>
+                    _checkingRemote = false;
+                    if (info != null)
                     {
-                        _remoteUpdate = info;
-                        _forceRemoteUpdate = true;
-                        UpdatePathStatus();
-                        string note = string.IsNullOrWhiteSpace(info.Changelog) ? "" : (" " + info.Changelog);
-                        ShowToast("⚠ Đã có bản dịch mới v" + info.LatestVersion + " (bộ cài này là bản cũ v" + _config.Version + ") — Bắt buộc cập nhật lên bản mới!" + note, ToastKind.Warn);
-                    });
-                }
+                        bool remoteNewer = VersionHelper.Compare(_config.Version, info.LatestVersion) < 0;
+                        bool mandatory = info.ForceUpdate || VersionHelper.Compare(_config.Version, info.MinRequiredVersion) < 0;
+                        if (remoteNewer && mandatory)
+                        {
+                            _remoteUpdate = info;
+                            _forceRemoteUpdate = true;
+                        }
+                    }
+                    UpdatePathStatus();
+                });
             });
         }
 
@@ -1053,28 +1065,58 @@ namespace PathogenicVietHoaInstaller
 
             string targetVer = (_forceRemoteUpdate && _remoteUpdate != null) ? _remoteUpdate.LatestVersion : _config.Version;
 
-            _btnUninstall.IsEnabled = installed;
-            _btnLaunch.IsEnabled = valid;
+            _btnUninstall.IsEnabled = installed && !_checkingRemote;
             _btnOpenMods.IsEnabled = valid;
 
-            if (_forceRemoteUpdate && _remoteUpdate != null)
+            if (_checkingRemote)
             {
-                bool canAutoDownload = !string.IsNullOrWhiteSpace(_remoteUpdate.ModZipUrl);
-                if (canAutoDownload)
-                {
-                    _btnInstall.IsEnabled = valid;
-                    _btnInstall.Content = "TẢI & CÀI BẢN MỚI NHẤT (v" + targetVer + ")";
-                }
-                else
-                {
-                    _btnInstall.IsEnabled = true;
-                    _btnInstall.Content = "TẢI BỘ CÀI MỚI NHẤT (v" + targetVer + ")";
-                }
-                SetStatusPill("Bắt buộc cập nhật v" + targetVer, "#FB923C", "#2E1A0B", "#C2410C", "#FDBA74");
+                _btnInstall.IsEnabled = false;
+                _btnLaunch.IsEnabled = false;
+                _btnInstall.Content = "ĐANG KIỂM TRA PHIÊN BẢN MỚI...";
+                SetStatusPill("Đang kiểm tra cập nhật...", "#38BDF8", "#0E2433", "#075985", "#7DD3FC");
                 return;
             }
 
+            if (_forceRemoteUpdate && _remoteUpdate != null)
+            {
+                bool alreadyLatest = installed && VersionHelper.Compare(installedVer, targetVer) >= 0;
+                bool canAutoDownload = !string.IsNullOrWhiteSpace(_remoteUpdate.ModZipUrl);
+                _btnLaunch.IsEnabled = valid && alreadyLatest;
+
+                if (alreadyLatest)
+                {
+                    SetStatusPill("Đã cài bản mới nhất (v" + installedVer + ")", "#4ADE80", "#0F291E", "#166534", "#86EFAC");
+                    _btnInstall.IsEnabled = canAutoDownload ? valid : true;
+                    _btnInstall.Content = canAutoDownload
+                        ? ("CÀI LẠI BẢN MỚI NHẤT (v" + targetVer + ")")
+                        : ("TẢI BỘ CÀI MỚI NHẤT (v" + targetVer + ")");
+                }
+                else
+                {
+                    if (canAutoDownload)
+                    {
+                        _btnInstall.IsEnabled = valid;
+                        _btnInstall.Content = "BẮT BUỘC TẢI & CÀI BẢN MỚI (v" + targetVer + ")";
+                    }
+                    else
+                    {
+                        _btnInstall.IsEnabled = true;
+                        _btnInstall.Content = "TẢI BỘ CÀI MỚI NHẤT (v" + targetVer + ")";
+                    }
+                    string pillText = installed
+                        ? ("Bản cũ v" + installedVer + " → Bắt buộc lên v" + targetVer)
+                        : ("Bắt buộc cài bản mới v" + targetVer);
+                    SetStatusPill(pillText, "#FB923C", "#2E1A0B", "#C2410C", "#FDBA74");
+                    string note = string.IsNullOrWhiteSpace(_remoteUpdate.Changelog) ? "" : (" " + _remoteUpdate.Changelog);
+                    ShowToast("⚠ Đã có bản Việt Hóa mới v" + targetVer + " (bộ cài này là bản cũ v" + _config.Version + ") — Bắt buộc cập nhật trước khi chơi!" + note, ToastKind.Warn);
+                }
+                return;
+            }
+
+            bool needsLocalUpdate = installed && VersionHelper.Compare(installedVer, targetVer) < 0;
+            _btnLaunch.IsEnabled = valid && !needsLocalUpdate;
             _btnInstall.IsEnabled = valid;
+
             if (string.IsNullOrWhiteSpace(_txtPath.Text))
             {
                 SetStatusPill("Chưa chọn thư mục", "#FACC15", "#27220D", "#854D0E", "#FEF08A");
@@ -1085,19 +1127,16 @@ namespace PathogenicVietHoaInstaller
                 SetStatusPill("Không tìm thấy pathogenic.exe", "#F87171", "#2B1117", "#991B1B", "#FCA5A5");
                 _btnInstall.Content = "CÀI ĐẶT VIỆT HÓA (v" + targetVer + ")";
             }
+            else if (needsLocalUpdate)
+            {
+                SetStatusPill("Bản cũ v" + installedVer + " → Bắt buộc lên v" + targetVer, "#FB923C", "#2E1A0B", "#C2410C", "#FDBA74");
+                _btnInstall.Content = "BẮT BUỘC CẬP NHẬT LÊN v" + targetVer;
+                ShowToast("⚠ Máy bạn đang dùng bản Việt Hóa cũ (v" + installedVer + "). Bắt buộc cập nhật lên v" + targetVer + " trước khi mở game!", ToastKind.Warn);
+            }
             else if (installed)
             {
-                if (VersionHelper.Compare(installedVer, targetVer) < 0)
-                {
-                    SetStatusPill("Bản cũ v" + installedVer + " → Cần cập nhật v" + targetVer, "#FB923C", "#2E1A0B", "#C2410C", "#FDBA74");
-                    _btnInstall.Content = "BẮT BUỘC CẬP NHẬT LÊN v" + targetVer;
-                    ShowToast("⚠ Máy bạn đang dùng bản Việt Hóa cũ (v" + installedVer + "). Hãy cập nhật ngay lên v" + targetVer + " để sửa lỗi font & bản dịch mới nhất!", ToastKind.Warn);
-                }
-                else
-                {
-                    SetStatusPill("Đã cài Việt Hóa (v" + installedVer + ")", "#4ADE80", "#0F291E", "#166534", "#86EFAC");
-                    _btnInstall.Content = "CÀI LẠI VIỆT HÓA (v" + targetVer + ")";
-                }
+                SetStatusPill("Đã cài Việt Hóa (v" + installedVer + ")", "#4ADE80", "#0F291E", "#166534", "#86EFAC");
+                _btnInstall.Content = "CÀI LẠI VIỆT HÓA (v" + targetVer + ")";
             }
             else
             {
@@ -1267,8 +1306,9 @@ namespace PathogenicVietHoaInstaller
                     ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls12;
                     using (var wc = new WebClient())
                     {
-                        wc.Headers.Add("User-Agent", "PathogenicVietHoaInstaller/1.1.0");
-                        downloaded = wc.DownloadData(info.ModZipUrl);
+                        wc.Headers.Add("User-Agent", "PathogenicVietHoaInstaller/1.2.0");
+                        wc.Headers.Add("Cache-Control", "no-cache");
+                        downloaded = wc.DownloadData(VersionHelper.AppendCacheBuster(info.ModZipUrl));
                     }
                     if (!string.IsNullOrWhiteSpace(info.ModZipSha256))
                     {
@@ -1297,7 +1337,6 @@ namespace PathogenicVietHoaInstaller
                     string insErr;
                     if (ModInstaller.Install(targetDir, true, downloaded, out insErr))
                     {
-                        _forceRemoteUpdate = false;
                         UpdatePathStatus();
                         ShowToast("✓ Đã tải và cài đặt thành công bản Việt Hóa mới nhất v" + info.LatestVersion + "!", ToastKind.Success);
                     }

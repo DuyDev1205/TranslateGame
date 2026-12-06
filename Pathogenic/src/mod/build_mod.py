@@ -191,6 +191,7 @@ const MOD_DIR := "{MOD_ID}"
 const LOG_NAME := "{MOD_ID}:Main"
 const MOD_VERSION := "{version}"
 const VERSION_CHECK_URL := "{version_check_url}"
+const STEAM_APP_ID := "3808690"
 
 var mod_dir_path := ""
 var extensions_dir_path := ""
@@ -323,12 +324,20 @@ static func _compare_semver(a: String, b: String) -> int:
 	return 0
 
 
+func _unhandled_input(_event: InputEvent) -> void:
+	if _update_overlay != null:
+		get_viewport().set_input_as_handled()
+
+
 func _check_remote_version() -> void:
 	_update_http = HTTPRequest.new()
-	_update_http.timeout = 5.0
+	_update_http.timeout = 6.0
 	add_child(_update_http)
 	_update_http.request_completed.connect(_on_version_check_completed)
-	var err := _update_http.request(VERSION_CHECK_URL)
+	var sep := "&" if VERSION_CHECK_URL.contains("?") else "?"
+	var url := "%s%st=%d" % [VERSION_CHECK_URL, sep, int(Time.get_unix_time_from_system())]
+	var headers := PackedStringArray(["Cache-Control: no-cache", "User-Agent: PathogenicVietHoaMod/" + MOD_VERSION])
+	var err := _update_http.request(url, headers)
 	if err != OK:
 		ModLoaderLog.info("Version check skipped (HTTP init err %d)." % err, LOG_NAME)
 
@@ -373,25 +382,27 @@ func _show_mandatory_update_overlay(latest_ver: String, changelog: String) -> vo
 	if _update_overlay != null:
 		return
 	_update_overlay = CanvasLayer.new()
-	_update_overlay.layer = 120
+	_update_overlay.layer = 128
 
 	var bg := ColorRect.new()
-	bg.color = Color(0.03, 0.05, 0.09, 0.88)
+	bg.color = Color(0.02, 0.04, 0.08, 0.94)
+	bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_update_overlay.add_child(bg)
 
 	var center := CenterContainer.new()
+	center.mouse_filter = Control.MOUSE_FILTER_STOP
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(640, 0)
+	panel.custom_minimum_size = Vector2(680, 0)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.07, 0.10, 0.15, 1.0)
-	style.border_color = Color(0.13, 0.77, 0.37, 1.0)
+	style.border_color = Color(0.95, 0.45, 0.12, 1.0)
 	style.set_border_width_all(2)
-	style.set_corner_radius_all(12)
-	style.set_content_margin_all(26)
+	style.set_corner_radius_all(14)
+	style.set_content_margin_all(28)
 	panel.add_theme_stylebox_override("panel", style)
 	center.add_child(panel)
 
@@ -400,39 +411,40 @@ func _show_mandatory_update_overlay(latest_ver: String, changelog: String) -> vo
 	panel.add_child(vbox)
 
 	var title := Label.new()
-	title.text = "BẢN VIỆT HÓA ĐÃ CŨ — BẮT BUỘC CẬP NHẬT"
+	title.text = "BẮT BUỘC CẬP NHẬT BẢN VIỆT HÓA MỚI"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if _exo2_font != null:
 		title.add_theme_font_override("font", _exo2_font)
 	title.add_theme_font_size_override("font_size", 26)
-	title.add_theme_color_override("font_color", Color(0.29, 0.87, 0.50))
+	title.add_theme_color_override("font_color", Color(0.98, 0.65, 0.25))
 	vbox.add_child(title)
 
 	var desc := Label.new()
-	desc.text = "Phiên bản hiện tại: v%s  →  Phiên bản mới bắt buộc: v%s\n\nBản dịch cũ đã bị tạm tắt để đảm bảo không lỗi chữ/font. Vui lòng cập nhật lên bản mới nhất để tiếp tục chơi bằng Tiếng Việt." % [MOD_VERSION, latest_ver]
+	desc.text = "Bản Việt Hóa hiện tại: v%s   →   Bản mới bắt buộc: v%s\\n\\nPhiên bản dịch cũ đã bị khóa để đảm bảo sửa lỗi và đồng bộ bản dịch mới nhất. Nhấn nút bên dưới để tự động tải, cài đặt và khởi động lại game ngay lập tức." % [MOD_VERSION, latest_ver]
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if _exo2_font != null:
 		desc.add_theme_font_override("font", _exo2_font)
 	desc.add_theme_font_size_override("font_size", 18)
-	desc.add_theme_color_override("font_color", Color(0.90, 0.93, 0.96))
+	desc.add_theme_color_override("font_color", Color(0.92, 0.94, 0.97))
 	vbox.add_child(desc)
 
 	if not changelog.is_empty():
 		var note := Label.new()
-		note.text = "Nội dung bản mới: " + changelog
+		note.text = "Có gì mới ở v%s: %s" % [latest_ver, changelog]
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		if _exo2_font != null:
 			note.add_theme_font_override("font", _exo2_font)
 		note.add_theme_font_size_override("font_size", 15)
-		note.add_theme_color_override("font_color", Color(0.65, 0.72, 0.80))
+		note.add_theme_color_override("font_color", Color(0.65, 0.75, 0.85))
 		vbox.add_child(note)
 
 	_status_label = Label.new()
 	_status_label.text = ""
+	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if _exo2_font != null:
 		_status_label.add_theme_font_override("font", _exo2_font)
-	_status_label.add_theme_font_size_override("font_size", 15)
+	_status_label.add_theme_font_size_override("font_size", 16)
 	_status_label.add_theme_color_override("font_color", Color(0.98, 0.80, 0.15))
 	vbox.add_child(_status_label)
 
@@ -442,62 +454,83 @@ func _show_mandatory_update_overlay(latest_ver: String, changelog: String) -> vo
 	vbox.add_child(hbox)
 
 	var mod_url := str(_pending_remote.get("mod_zip_url", ""))
-	var rel_url := str(_pending_remote.get("release_page_url", ""))
-	if OS.get_name() == "macOS" and not str(_pending_remote.get("macos_download_url", "")).is_empty():
-		rel_url = str(_pending_remote.get("macos_download_url", ""))
-	elif OS.get_name() == "Windows" and not str(_pending_remote.get("windows_download_url", "")).is_empty():
-		rel_url = str(_pending_remote.get("windows_download_url", ""))
+	var rel_url := _get_fallback_download_url()
 
 	_update_btn = Button.new()
-	_update_btn.custom_minimum_size = Vector2(260, 44)
+	_update_btn.custom_minimum_size = Vector2(340, 48)
 	if _exo2_font != null:
 		_update_btn.add_theme_font_override("font", _exo2_font)
 	_update_btn.add_theme_font_size_override("font_size", 18)
+	var btn_style := StyleBoxFlat.new()
+	btn_style.bg_color = Color(0.10, 0.68, 0.36, 1.0)
+	btn_style.set_corner_radius_all(8)
+	btn_style.set_content_margin_all(10)
+	_update_btn.add_theme_stylebox_override("normal", btn_style)
 	if not mod_url.is_empty():
-		_update_btn.text = "Tự động cập nhật lên v%s" % latest_ver
+		_update_btn.text = "Cập nhật ngay lên v%s & Khởi động lại" % latest_ver
 		_update_btn.pressed.connect(_start_auto_download.bind(mod_url, str(_pending_remote.get("mod_zip_sha256", ""))))
 	elif not rel_url.is_empty():
 		_update_btn.text = "Tải bản mới v%s" % latest_ver
 		_update_btn.pressed.connect(func(): OS.shell_open(rel_url))
 	else:
-		_update_btn.text = "Đã hiểu (Cập nhật bằng bộ cài)"
-		_update_btn.pressed.connect(func(): _update_overlay.queue_free(); _update_overlay = null)
+		_update_btn.text = "Thoát game để cập nhật"
+		_update_btn.pressed.connect(func(): get_tree().quit())
 	hbox.add_child(_update_btn)
 
-	var skip_btn := Button.new()
-	skip_btn.text = "Tạm dùng Tiếng Anh"
-	skip_btn.custom_minimum_size = Vector2(200, 44)
+	var quit_btn := Button.new()
+	quit_btn.text = "Thoát game"
+	quit_btn.custom_minimum_size = Vector2(150, 48)
 	if _exo2_font != null:
-		skip_btn.add_theme_font_override("font", _exo2_font)
-	skip_btn.add_theme_font_size_override("font_size", 16)
-	skip_btn.pressed.connect(func(): _update_overlay.queue_free(); _update_overlay = null)
-	hbox.add_child(skip_btn)
+		quit_btn.add_theme_font_override("font", _exo2_font)
+	quit_btn.add_theme_font_size_override("font_size", 16)
+	quit_btn.pressed.connect(func(): get_tree().quit())
+	hbox.add_child(quit_btn)
 
 	get_tree().root.add_child(_update_overlay)
+
+
+func _get_fallback_download_url() -> String:
+	var rel_url := str(_pending_remote.get("release_page_url", ""))
+	if OS.get_name() == "macOS" and not str(_pending_remote.get("macos_download_url", "")).is_empty():
+		rel_url = str(_pending_remote.get("macos_download_url", ""))
+	elif OS.get_name() == "Windows" and not str(_pending_remote.get("windows_download_url", "")).is_empty():
+		rel_url = str(_pending_remote.get("windows_download_url", ""))
+	return rel_url
+
+
+func _switch_btn_to_fallback(msg: String) -> void:
+	if _status_label != null:
+		_status_label.text = msg
+	var fallback_url := _get_fallback_download_url()
+	if _update_btn != null:
+		_update_btn.disabled = false
+		if not fallback_url.is_empty():
+			for conn in _update_btn.pressed.get_connections():
+				_update_btn.pressed.disconnect(conn["callable"])
+			_update_btn.text = "Mở trang tải bản mới"
+			_update_btn.pressed.connect(func(): OS.shell_open(fallback_url))
 
 
 func _start_auto_download(url: String, expected_sha256: String) -> void:
 	if _update_btn != null:
 		_update_btn.disabled = true
 	if _status_label != null:
-		_status_label.text = "Đang tải bản Việt Hóa mới nhất..."
+		_status_label.text = "Đang tải bản Việt Hóa mới nhất từ GitHub..."
 	_download_http = HTTPRequest.new()
 	_download_http.timeout = 30.0
 	add_child(_download_http)
 	_download_http.request_completed.connect(_on_download_completed.bind(expected_sha256))
-	var err := _download_http.request(url)
-	if err != OK and _status_label != null:
-		_status_label.text = "Không thể kết nối máy chủ tải xuống (lỗi %d)." % err
-		if _update_btn != null:
-			_update_btn.disabled = false
+	var sep := "&" if url.contains("?") else "?"
+	var full_url := "%s%st=%d" % [url, sep, int(Time.get_unix_time_from_system())]
+	var headers := PackedStringArray(["Cache-Control: no-cache", "User-Agent: PathogenicVietHoaMod/" + MOD_VERSION])
+	var err := _download_http.request(full_url, headers)
+	if err != OK:
+		_switch_btn_to_fallback("Không thể kết nối máy chủ tải xuống (lỗi %d)." % err)
 
 
 func _on_download_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray, expected_sha256: String) -> void:
 	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200 or body.is_empty():
-		if _status_label != null:
-			_status_label.text = "Tải thất bại (HTTP %d). Vui lòng dùng bộ cài để cập nhật." % response_code
-		if _update_btn != null:
-			_update_btn.disabled = false
+		_switch_btn_to_fallback("Tải thất bại (HTTP %d). Nhấn nút để mở trang tải bản mới." % response_code)
 		return
 
 	if not expected_sha256.is_empty():
@@ -506,10 +539,7 @@ func _on_download_completed(result: int, response_code: int, _headers: PackedStr
 		ctx.update(body)
 		var got_sha := ctx.finish().hex_encode().to_upper()
 		if got_sha != expected_sha256.to_upper():
-			if _status_label != null:
-				_status_label.text = "Lỗi xác thực tệp tải xuống (SHA-256 không khớp)."
-			if _update_btn != null:
-				_update_btn.disabled = false
+			_switch_btn_to_fallback("Lỗi xác thực tệp tải xuống (SHA-256 không khớp).")
 			return
 
 	var mods_dir := _ModLoaderPath.get_path_to_mods()
@@ -517,37 +547,75 @@ func _on_download_completed(result: int, response_code: int, _headers: PackedStr
 	var tmp_zip := target_zip + ".new"
 	var f := FileAccess.open(tmp_zip, FileAccess.WRITE)
 	if f == null:
-		if _status_label != null:
-			_status_label.text = "Không có quyền ghi file vào thư mục mods. Hãy dùng bộ cài để cập nhật."
-		if _update_btn != null:
-			_update_btn.disabled = false
+		_switch_btn_to_fallback("Không có quyền ghi vào thư mục mods. Hãy dùng bộ cài để cập nhật.")
 		return
 	f.store_buffer(body)
 	f.close()
 
 	var err := DirAccess.rename_absolute(tmp_zip, target_zip)
-	if err != OK:
-		# On Windows a mounted zip may stay locked while running; fall back to opening release link
-		DirAccess.remove_absolute(tmp_zip)
-		var fallback_url := str(_pending_remote.get("release_page_url", ""))
-		if OS.get_name() == "Windows" and not str(_pending_remote.get("windows_download_url", "")).is_empty():
-			fallback_url = str(_pending_remote.get("windows_download_url", ""))
-		elif OS.get_name() == "macOS" and not str(_pending_remote.get("macos_download_url", "")).is_empty():
-			fallback_url = str(_pending_remote.get("macos_download_url", ""))
+	if err == OK:
 		if _status_label != null:
-			_status_label.text = "File mod đang được game sử dụng — hãy thoát game và chạy lại bộ cài Việt Hóa để cập nhật!"
-		if _update_btn != null:
-			_update_btn.disabled = false
-			if not fallback_url.is_empty():
-				for conn in _update_btn.pressed.get_connections():
-					_update_btn.pressed.disconnect(conn["callable"])
-				_update_btn.text = "Mở trang tải bộ cài mới"
-				_update_btn.pressed.connect(func(): OS.shell_open(fallback_url))
+			_status_label.add_theme_color_override("font_color", Color(0.29, 0.87, 0.50))
+			_status_label.text = "✓ Đã cập nhật xong! Đang tự động khởi động lại game..."
+		_relaunch_game_and_quit()
 		return
 
-	if _status_label != null:
-		_status_label.add_theme_color_override("font_color", Color(0.29, 0.87, 0.50))
-		_status_label.text = "✓ Cập nhật thành công! Vui lòng tắt và mở lại game để áp dụng bản Việt Hóa mới."
+	# On Windows the running game locks mods/bryan-vietnamese.zip -> hand off swap & relaunch to hidden PowerShell helper
+	if OS.get_name() == "Windows":
+		if _spawn_windows_swap_and_relaunch(tmp_zip, target_zip):
+			if _status_label != null:
+				_status_label.add_theme_color_override("font_color", Color(0.29, 0.87, 0.50))
+				_status_label.text = "✓ Đã tải xong! Đang áp dụng bản mới và khởi động lại game..."
+			get_tree().create_timer(0.25).timeout.connect(func(): get_tree().quit())
+			return
+
+	DirAccess.remove_absolute(tmp_zip)
+	_switch_btn_to_fallback("Không thể ghi đè file mod khi game đang chạy. Hãy mở trang tải bộ cài mới!")
+
+
+func _spawn_windows_swap_and_relaunch(tmp_zip: String, target_zip: String) -> bool:
+	var user_dir := OS.get_user_data_dir()
+	var ps_path := user_dir.path_join("apply_vi_update.ps1")
+	var pid := OS.get_process_id()
+	var exe_path := OS.get_executable_path()
+	var is_steam := exe_path.to_lower().contains("steamapps")
+	var esc := func(s: String) -> String: return s.replace("/", "\\\\").replace("'", "''")
+
+	var launch_cmd := "Start-Process 'steam://rungameid/%s'" % STEAM_APP_ID if is_steam else "Start-Process -FilePath '%s' -WorkingDirectory '%s'" % [esc.call(exe_path), esc.call(exe_path.get_base_dir())]
+	var ps_lines := PackedStringArray([
+		"$ErrorActionPreference = 'SilentlyContinue'",
+		"Wait-Process -Id %d -Timeout 20" % pid,
+		"Start-Sleep -Milliseconds 350",
+		"$tmp = '%s'" % esc.call(tmp_zip),
+		"$dst = '%s'" % esc.call(target_zip),
+		"for ($i = 0; $i -lt 20; $i++) {{",
+		"  try {{ Move-Item -LiteralPath $tmp -Destination $dst -Force -ErrorAction Stop; break }}",
+		"  catch {{ Start-Sleep -Milliseconds 300 }}",
+		"}}",
+		"$ud = '%s'" % esc.call(user_dir),
+		"Remove-Item -LiteralPath (Join-Path $ud 'mods_recovery.json') -Force",
+		"Remove-Item -LiteralPath (Join-Path $ud 'boot_in_progress') -Force",
+		launch_cmd,
+		"Remove-Item -LiteralPath $PSCommandPath -Force",
+	])
+	var ps_code := "\\n".join(ps_lines) + "\\n"
+
+	var pf := FileAccess.open(ps_path, FileAccess.WRITE)
+	if pf == null:
+		return false
+	pf.store_string(ps_code)
+	pf.close()
+	var created_pid := OS.create_process("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", ps_path.replace("/", "\\\\")])
+	return created_pid > 0
+
+
+func _relaunch_game_and_quit() -> void:
+	var exe_path := OS.get_executable_path()
+	if exe_path.to_lower().contains("steamapps"):
+		OS.shell_open("steam://rungameid/" + STEAM_APP_ID)
+	else:
+		OS.create_process(exe_path, [])
+	get_tree().create_timer(0.3).timeout.connect(func(): get_tree().quit())
 '''
 
 

@@ -1,6 +1,6 @@
 ================================================================
       PATHOGENIC — HƯỚNG DẪN CÀI ĐẶT VIỆT HÓA (Windows & macOS)
-                 Phiên bản v1.1.2 — © Trần Thanh Duy
+                 Phiên bản v1.2.0 — © Trần Thanh Duy
 ================================================================
 
 Bản Việt hóa đầy đủ theo ngữ cảnh (1.865 chuỗi văn bản, tự động
@@ -36,7 +36,7 @@ sửa font tiêu đề Tiếng Việt, giữ nguyên tên khoa học/thuật ng�
 ================================================================
 
 [Cách 1 — Mở trực tiếp ứng dụng cài đặt (Khuyên dùng)]
-1. Giải nén Pathogenic_VietHoa_macOS_v1.1.2.zip và đóng game Pathogenic.
+1. Giải nén Pathogenic_VietHoa_macOS_v1.2.0.zip và đóng game Pathogenic.
 2. Mở "Pathogenic VietHoa Installer.app" -> màn hình cài đặt giao diện tối
    sẽ hiện ra ngay lập tức!
    * Lưu ý Gatekeeper của macOS (nếu mở lần đầu báo không xác minh được):
@@ -59,12 +59,13 @@ sửa font tiêu đề Tiếng Việt, giữ nguyên tên khoa học/thuật ng�
 ================================================================
  CẬP NHẬT BẢN DỊCH MỚI & GỠ CÀI ĐẶT
 ================================================================
-- Cập nhật từ bản cũ (ví dụ v1.0.0/v1.1.0 -> v1.1.2):
-  + Đóng game Pathogenic, mở bộ cài mới -> bộ cài sẽ tự nhận diện bản dịch
-    cũ và yêu cầu nhấn "BẮT BUỘC CẬP NHẬT LÊN v1.1.2" để ghi đè bản mới nhất.
-  + Khi tác giả phát hành bản dịch mới trên máy chủ (version.json), cả bộ
-    cài lẫn game sẽ tự kiểm tra và yêu cầu cập nhật bản mới (tạm tắt bản
-    dịch cũ cho đến khi nâng cấp xong).
+- Cập nhật từ bản cũ (ví dụ v1.0.0/v1.1.x -> v1.2.0):
+  + Trong game: Khi có bản mới trên GitHub, bản dịch cũ bị khóa và hiện
+    hộp thoại "BẮT BUỘC CẬP NHẬT BẢN VIỆT HÓA MỚI". Nhấn 1 nút "Cập nhật
+    ngay & Khởi động lại" — game tự tải bản mới (kiểm tra SHA-256), tự cài
+    và tự mở lại game ở bản mới nhất trên cả Windows & macOS!
+  + Trong bộ cài: Bộ cài sẽ khóa nút "Mở game" nếu bản cài trên máy cũ hơn
+    bản mới nhất cho tới khi nhấn cập nhật xong.
 - Tắt tạm thời trong game: Vào mục Mods ở màn hình chính và bỏ chọn "vietnamese".
 - Gỡ hoàn toàn: Mở lại bộ cài và nhấn "Gỡ Việt Hóa", hoặc xóa file
   <Thư mục game>/mods/bryan-vietnamese.zip.

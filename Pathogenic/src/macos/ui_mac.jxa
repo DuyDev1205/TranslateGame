@@ -101,10 +101,16 @@ function readInstalledModVersion(dir) {
 	return '1.0.0';
 }
 
+function appendCacheBuster(url) {
+	if (!url) return '';
+	var sep = url.indexOf('?') >= 0 ? '&' : '?';
+	return url + sep + 't=' + Math.floor(Date.now() / 1000);
+}
+
 function checkRemoteVersionSync() {
 	if (!gVersionCheckUrl) return;
 	try {
-		var out = runCmdCapture('/usr/bin/curl', ['-fsSL', '--max-time', '4', gVersionCheckUrl]);
+		var out = runCmdCapture('/usr/bin/curl', ['-fsSL', '--max-time', '4', '-H', 'Cache-Control: no-cache', appendCacheBuster(gVersionCheckUrl)]);
 		if (!out) return;
 		var d = JSON.parse(out);
 		if (!d || !d.latest_version) return;
@@ -227,7 +233,10 @@ function buildState(dir, extra) {
 	var valid = isValidGameDir(dir);
 	var installed = valid && isModInstalled(dir);
 	var installedVer = installed ? readInstalledModVersion(dir) : '';
-	var needsLocal = installed && (compareSemver(installedVer, gBundledVersion) < 0);
+	var remoteVer = gRemoteUpdate ? String(gRemoteUpdate.latest_version) : gBundledVersion;
+	var targetVer = (gForceRemote && gRemoteUpdate) ? remoteVer : gBundledVersion;
+	var alreadyLatestRemote = gForceRemote && installed && (compareSemver(installedVer, targetVer) >= 0);
+	var needsLocal = (!gForceRemote) && installed && (compareSemver(installedVer, gBundledVersion) < 0);
 	var st = {
 		path: dir,
 		valid: valid,
@@ -236,15 +245,16 @@ function buildState(dir, extra) {
 		installedVersion: installedVer,
 		needsLocalUpdate: needsLocal,
 		forceRemote: gForceRemote,
-		remoteVersion: gRemoteUpdate ? String(gRemoteUpdate.latest_version) : gBundledVersion,
+		alreadyLatestRemote: alreadyLatestRemote,
+		remoteVersion: remoteVer,
 		canAutoDownload: !!(gRemoteUpdate && gRemoteUpdate.mod_zip_url)
 	};
-	if (gForceRemote && gRemoteUpdate && (!extra || typeof extra.toast === 'undefined')) {
+	if (gForceRemote && gRemoteUpdate && !alreadyLatestRemote && (!extra || typeof extra.toast === 'undefined')) {
 		var note = gRemoteUpdate.changelog ? (' ' + gRemoteUpdate.changelog) : '';
-		st.toast = '⚠ Đã có bản dịch mới v' + gRemoteUpdate.latest_version + ' (bộ cài này là bản cũ v' + gBundledVersion + ') — Bắt buộc cập nhật lên bản mới!' + note;
+		st.toast = '⚠ Đã có bản Việt Hóa mới v' + gRemoteUpdate.latest_version + ' (bộ cài này là bản cũ v' + gBundledVersion + ') — Bắt buộc cập nhật trước khi chơi!' + note;
 		st.toastKind = 'warn';
 	} else if (needsLocal && (!extra || typeof extra.toast === 'undefined')) {
-		st.toast = '⚠ Máy bạn đang dùng bản Việt Hóa cũ (v' + installedVer + '). Hãy cập nhật ngay lên v' + gBundledVersion + ' để sửa lỗi font & bản dịch mới nhất!';
+		st.toast = '⚠ Máy bạn đang dùng bản Việt Hóa cũ (v' + installedVer + '). Bắt buộc cập nhật lên v' + gBundledVersion + ' trước khi mở game!';
 		st.toastKind = 'warn';
 	}
 	if (extra) {
@@ -387,7 +397,7 @@ function handleMessage(msgStr) {
 
 		if (gForceRemote && gRemoteUpdate && gRemoteUpdate.mod_zip_url) {
 			var tmpZip = destZip + '.download';
-			runCmdCapture('/usr/bin/curl', ['-fsSL', '--max-time', '30', '-o', tmpZip, String(gRemoteUpdate.mod_zip_url)]);
+			runCmdCapture('/usr/bin/curl', ['-fsSL', '--max-time', '30', '-H', 'Cache-Control: no-cache', '-o', tmpZip, appendCacheBuster(String(gRemoteUpdate.mod_zip_url))]);
 			if (!fileExists(tmpZip)) {
 				pushState(buildState(dir, {
 					toast: '✗ Không thể tải bản Việt Hóa mới nhất từ máy chủ.',
@@ -409,7 +419,6 @@ function handleMessage(msgStr) {
 			if (fileExists(destZip)) fm().removeItemAtPathError($(destZip), null);
 			fm().moveItemAtPathToPathError($(tmpZip), $(destZip), null);
 			installedVerLabel = String(gRemoteUpdate.latest_version);
-			gForceRemote = false;
 		} else {
 			var srcMod = gResourcesDir + '/' + MOD_FILENAME;
 			if (!fileExists(srcMod)) {
